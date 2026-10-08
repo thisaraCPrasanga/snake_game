@@ -10,7 +10,6 @@ const HINTS: Array[String] = [
 	"Tap the arrow buttons at the bottom to turn.",
 	"Swipe or tap the arrows, whatever feels best.",
 ]
-const COLOR := DS.SECONDARY
 
 var _tiles: Array[Button] = []
 var _demos: Array[ControlDemo] = []
@@ -18,7 +17,11 @@ var _names: Array[Label] = []
 var _caption: Label
 
 
-func _init() -> void:
+var _accent := DS.PRIMARY
+
+
+func _init(accent: Color = DS.PRIMARY) -> void:
+	_accent = accent
 	add_theme_constant_override("separation", DS.SPACE_SM)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", DS.SPACE_SM)
@@ -48,7 +51,7 @@ func _make_tile(index: int) -> Button:
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_theme_constant_override("separation", 4)
 	tile.add_child(column)
-	var demo := ControlDemo.new(index as ControlDemo.Kind, COLOR)
+	var demo := ControlDemo.new(index as ControlDemo.Kind, _accent)
 	demo.custom_minimum_size = Vector2(0, 116)
 	column.add_child(demo)
 	var label := UIKit.title(NAMES[index], DS.FONT_SMALL + 2, DS.TEXT)
@@ -76,8 +79,8 @@ func _refresh(selected_index: int) -> void:
 		var selected := i == selected_index
 		var kind := Skins.Kind.GLASS_SELECTED if selected else Skins.Kind.TILE
 		for state in ["normal", "hover", "pressed", "focus"]:
-			_tiles[i].add_theme_stylebox_override(state, Skins.box(COLOR, kind, DS.RADIUS_LG))
+			_tiles[i].add_theme_stylebox_override(state, Skins.box(_accent, kind, DS.RADIUS_LG))
 		_demos[i].active = selected
 		_names[i].add_theme_color_override("font_color", DS.TEXT if selected else DS.MUTED)
 	_caption.text = HINTS[selected_index]
-	_caption.add_theme_color_override("font_color", COLOR.lerp(DS.TEXT, 0.45))
+	_caption.add_theme_color_override("font_color", _accent.lerp(DS.TEXT, 0.45))

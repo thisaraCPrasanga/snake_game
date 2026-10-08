@@ -4,16 +4,17 @@ extends VBoxContainer
 
 signal changed(tier: int)
 
-const COLORS: Array[Color] = [DS.PRIMARY, DS.GOLD, DS.ACCENT]
 const ICONS: Array[StringName] = [&"face_easy", &"face_normal", &"face_hard"]
 
 var _tiles: Array[Button] = []
 var _icons: Array[IconRect] = []
 var _names: Array[Label] = []
 var _caption: Label
+var _accent := DS.PRIMARY
 
 
-func _init() -> void:
+func _init(accent: Color = DS.PRIMARY) -> void:
+	_accent = accent
 	add_theme_constant_override("separation", DS.SPACE_SM)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", DS.SPACE_SM)
@@ -41,7 +42,7 @@ func _make_tile(index: int) -> Button:
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_theme_constant_override("separation", 6)
 	tile.add_child(column)
-	var icon := IconRect.new(ICONS[index], COLORS[index], 56.0)
+	var icon := IconRect.new(ICONS[index], _accent, 56.0)
 	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	column.add_child(icon)
 	var label := UIKit.title(Difficulty.NAMES[index], DS.FONT_SMALL + 4, DS.TEXT)
@@ -69,8 +70,8 @@ func _refresh(tier: int) -> void:
 		var selected := i == tier
 		var kind := Skins.Kind.GLASS_SELECTED if selected else Skins.Kind.TILE
 		for state in ["normal", "hover", "pressed", "focus"]:
-			_tiles[i].add_theme_stylebox_override(state, Skins.box(COLORS[i], kind, DS.RADIUS_LG))
-		_icons[i].color = COLORS[i] if selected else Color(COLORS[i], 0.5)
+			_tiles[i].add_theme_stylebox_override(state, Skins.box(_accent, kind, DS.RADIUS_LG))
+		_icons[i].color = _accent if selected else Color(_accent, 0.5)
 		_names[i].add_theme_color_override("font_color", DS.TEXT if selected else DS.MUTED)
 	_caption.text = Difficulty.SUMMARY[tier]
-	_caption.add_theme_color_override("font_color", COLORS[tier].lerp(DS.TEXT, 0.4))
+	_caption.add_theme_color_override("font_color", _accent.lerp(DS.TEXT, 0.4))
