@@ -99,6 +99,13 @@ func _draw_calm(s: Vector2) -> void:
 		var twinkle := 0.5 + 0.5 * sin(_time * m.w + m.x * 20.0)
 		var star := Vector2(m.x * s.x, m.y * s.y * 0.75)
 		draw_circle(star, 1.5 + 1.8 * twinkle, Color(1, 1, 1, 0.25 + 0.5 * twinkle))
+	var star_colors: Array[Color] = [DS.PRIMARY, DS.ACCENT, DS.GOLD]
+	for i in 8:
+		var seed_value := float(i)
+		var pos := Vector2(s.x * (0.08 + 0.84 * fposmod(seed_value * 0.37 + 0.13, 1.0)), s.y * (0.06 + 0.7 * fposmod(seed_value * 0.61 + 0.2, 1.0)))
+		pos.y += sin(_time * 0.5 + seed_value) * 9.0
+		var pulse := 0.5 + 0.5 * sin(_time * 1.3 + seed_value * 1.7)
+		Gfx.star(self, pos, 8.0 + 6.0 * pulse, 3.2, 4, _time * 0.35 + seed_value, Color(star_colors[i % 3], 0.30 + 0.25 * pulse))
 	if show_snake:
 		_draw_calm_snake(s)
 	# floating bubbles

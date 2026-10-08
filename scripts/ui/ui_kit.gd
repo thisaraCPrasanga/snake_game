@@ -100,8 +100,8 @@ static func label(text: String, font_size: int = DS.FONT_BODY, color: Color = DS
 	l.add_theme_font_override("font", DS.display_font() if display else DS.body_font())
 	l.add_theme_font_size_override("font_size", font_size)
 	l.add_theme_color_override("font_color", color)
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	l.add_theme_constant_override("outline_size", maxi(2, font_size / 8))
+	l.add_theme_color_override("font_outline_color", Color(DS.INK, 0.9))
+	l.add_theme_constant_override("outline_size", maxi(2, font_size / (5 if display and font_size >= 28 else 8)))
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
 

@@ -63,6 +63,7 @@ func present(stats: RunStats, mode_name: String, world_name: String, best_before
 	score_label.add_theme_constant_override("outline_size", 10)
 	sections.append(score_label)
 	if stats.mode_id != "portal":
+		sections.append(_stars_row(stats, best_before))
 		sections.append(_best_row(stats, best_before))
 	sections.append(_stat_grid(stats))
 	sections.append(_rewards(stats, level_before, progress_before))
@@ -129,6 +130,38 @@ func _easier_strip() -> Control:
 		retry_pressed.emit())
 	row.add_child(button)
 	return panel
+
+
+## 1-3 stars: one for playing, one for a solid run, one for a record or a win. They pop in one by one.
+func _stars_row(stats: RunStats, best_before: int) -> Control:
+	var earned := 1
+	if stats.time >= 45.0 or (best_before > 0 and stats.score >= int(best_before * 0.4)):
+		earned += 1
+	if stats.victory or (stats.new_best and stats.time >= 30.0):
+		earned += 1
+	earned = mini(earned, 3)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", DS.SPACE_SM)
+	var icons: Array[IconRect] = []
+	for i in 3:
+		var star := IconRect.new(&"star_empty", Color(DS.GOLD, 0.35), 62.0 if i == 1 else 50.0)
+		star.size_flags_vertical = Control.SIZE_SHRINK_END
+		icons.append(star)
+		row.add_child(star)
+	for i in earned:
+		UIFx.after(self, 0.9 + i * 0.28, func() -> void:
+			if not is_instance_valid(icons[i]):
+				return
+			icons[i].icon = &"star"
+			icons[i].color = DS.GOLD
+			icons[i].pivot_offset = icons[i].size * 0.5
+			icons[i].scale = Vector2(0.2, 0.2)
+			var pop := icons[i].create_tween()
+			pop.tween_property(icons[i], "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+			Audio.play(&"combo", 0.9 + 0.12 * i, -6.0)
+			BurstFx.play(self, icons[i].global_position - global_position + icons[i].size * 0.5, DS.GOLD, 12))
+	return row
 
 
 func _title_row(text: String, accent: Color) -> Control:

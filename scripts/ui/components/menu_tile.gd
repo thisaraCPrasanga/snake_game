@@ -19,9 +19,20 @@ func _init(label_text: String = "", icon_name: StringName = &"", color: Color = 
 	box.add_theme_constant_override("separation", 8)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(box)
-	_icon = IconRect.new(icon_name, color, 64.0)
-	_icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	box.add_child(_icon)
+	var badge := PanelContainer.new()
+	var disc := StyleBoxFlat.new()
+	disc.bg_color = Color(color, 0.18)
+	disc.set_corner_radius_all(48)
+	badge.add_theme_stylebox_override("panel", disc)
+	badge.custom_minimum_size = Vector2(96, 96)
+	badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var badge_center := CenterContainer.new()
+	badge_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.add_child(badge_center)
+	_icon = IconRect.new(icon_name, color, 58.0)
+	badge_center.add_child(_icon)
+	box.add_child(badge)
 	box.add_child(UIKit.label(label_text, 28, DS.TEXT, HORIZONTAL_ALIGNMENT_CENTER, true))
 	resized.connect(func() -> void: pivot_offset = size * 0.5)
 	mouse_entered.connect(func() -> void: UIFx.press_feedback(self, 1.05))
