@@ -13,4 +13,4 @@ func apply_modifiers(world: GameWorld) -> void:
 
 func deactivate(world: GameWorld) -> void:
 	# Leaving the ghost state inside a wall or body would be unfair; grant a short grace window.
-	world.invuln = maxf(world.invuln, 0.5)
+	world.invuln = maxf(world.invuln, SkillMastery.ghost_grace(mastery))

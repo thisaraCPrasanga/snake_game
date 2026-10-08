@@ -912,9 +912,12 @@ func _spawn_laser_line() -> void:
 	sfx_requested.emit(&"shift_warning")
 
 
+## Difficulty bonus of a world: its "tier" in worlds.json (the Square Arena is 0, like Neon City).
 func _world_index(world_id: String) -> int:
-	var ids := GameData.ids("worlds")
-	return maxi(0, ids.find(world_id))
+	var def := GameData.by_id("worlds", world_id)
+	if def.has("tier"):
+		return int(def["tier"])
+	return maxi(0, GameData.ids("worlds").find(world_id))
 
 
 # --- Enemies -----------------------------------------------------------------

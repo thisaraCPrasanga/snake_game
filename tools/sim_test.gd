@@ -19,6 +19,7 @@ func _ready() -> void:
 		_run_mode("survival", 120.0, snake_id)
 	_test_streak_and_levels()
 	_test_skill_mastery()
+	_test_new_player_defaults()
 	_test_maps()
 	_test_boss_on_maps()
 	_test_lives()
@@ -180,49 +181,85 @@ func _set_points(id: StringName, value: int) -> void:
 	Save.data["skills"]["points"][str(id)] = value
 
 
+func _test_new_player_defaults() -> void:
+	var fresh := Save.defaults()
+	_check(fresh["selected_world"] == "square_arena" and fresh["selected_mode"] == "classic", "new players start on the Square Arena in Classic mode")
+	var world_def := GameData.by_id("worlds", "square_arena")
+	var map := ArenaMap.load_map(str(world_def["map"]))
+	_check(map.floor_count == 20 * 26, "the square map has no obstacles (%d floor cells)" % map.floor_count)
+	_check(not bool(world_def.get("hidden", false)) and int(world_def["level"]) == 1, "the square arena is open from level 1")
+	var tiers: Array[int] = []
+	for id in ["square_arena", "neon_city", "digital_forest", "space_station", "virus_world", "ai_core"]:
+		var probe := GameWorld.new()
+		probe.setup(GameData.by_id("modes", "classic"), "basic", 1, id)
+		tiers.append(probe._world_index(id))
+		probe.dispose()
+	_check(tiers == [0, 0, 1, 2, 3, 4], "world difficulty tiers are unchanged (%s)" % [tiers])
+
+
 func _test_skill_mastery() -> void:
 	Save.data["skills"] = {"points": {}}
 	SkillMastery.enabled = true
-	var expected := {0: 1, 7: 1, 8: 2, 23: 2, 24: 3, 55: 3, 56: 4, 109: 4, 110: 5, 500: 5}
+	var expected := {0: 1, 4: 1, 5: 2, 13: 2, 14: 3, 27: 3, 28: 4, 47: 4, 48: 5, 74: 5, 75: 6, 110: 7, 155: 8, 210: 9, 279: 9, 280: 10, 900: 10}
 	var levels_ok := true
 	for points: int in expected:
 		_set_points(&"ghost", points)
 		levels_ok = levels_ok and SkillMastery.level(&"ghost") == int(expected[points])
-	_check(levels_ok, "mastery thresholds: 8 / 24 / 56 / 110 points -> levels 2-5")
+	_check(levels_ok and SkillMastery.MAX_LEVEL == 10 and SkillMastery.LEVEL_NAMES.size() == 10 and SkillMastery.THRESHOLDS.size() == 10, "ten mastery levels with rising thresholds")
+
+	# every level improves something, for every skill
+	var always_better := true
+	for id in SkillMastery.SKILLS:
+		for lvl in range(1, SkillMastery.MAX_LEVEL):
+			if SkillMastery.describe(id, lvl) == SkillMastery.describe(id, lvl + 1) and not (id == &"shield" and false):
+				always_better = false
+				print("    no change for ", id, " level ", lvl, " -> ", lvl + 1, ": ", SkillMastery.describe(id, lvl))
+	_check(always_better, "every skill gets stronger at every level")
 
 	_set_points(&"ghost", 0)
 	var ghost1 := PowerUpRegistry.create(&"ghost")
-	_set_points(&"ghost", 110)
-	var ghost5 := PowerUpRegistry.create(&"ghost")
-	_check(is_equal_approx(ghost1.duration, 5.0) and is_equal_approx(ghost5.duration, 9.0), "GHOST lasts 5 s at level 1 and 9 s at MASTER")
-	_set_points(&"dash", 110)
-	_check(is_equal_approx(PowerUpRegistry.create(&"dash").duration, 6.4) and is_equal_approx(SkillMastery.dash_speed(5), 1.76), "DASH: longer and faster at MASTER")
-	_set_points(&"freeze", 110)
+	_set_points(&"ghost", 280)
+	var ghost10 := PowerUpRegistry.create(&"ghost")
+	_check(is_equal_approx(ghost1.duration, 5.0) and is_equal_approx(ghost10.duration, 10.4), "GHOST lasts 5 s at level 1 and 10.4 s at MASTER")
+	_set_points(&"dash", 280)
+	_check(is_equal_approx(PowerUpRegistry.create(&"dash").duration, 7.15) and is_equal_approx(SkillMastery.dash_speed(10), 1.825), "DASH: longer and faster at MASTER")
+	_set_points(&"freeze", 280)
 	var freeze := PowerUpRegistry.create(&"freeze") as FreezePower
 	var world := _new_world("survival", "basic")
 	freeze.apply_modifiers(world)
-	_check(is_equal_approx(freeze.duration, 10.0) and world.enemy_time_scale < 0.2, "FREEZE: 10 s and slower enemies at MASTER (%.2f)" % world.enemy_time_scale)
-	_check([SkillMastery.blast_radius(&"bomb", 1), SkillMastery.blast_radius(&"bomb", 3), SkillMastery.blast_radius(&"bomb", 5)] == [5, 6, 7], "BOMB radius 5 / 6 / 7")
-	_check([SkillMastery.blast_radius(&"flame", 1), SkillMastery.blast_radius(&"flame", 5)] == [4, 6], "FLAME radius 4 -> 6")
-	_check([SkillMastery.teleport_distance(1), SkillMastery.teleport_distance(3), SkillMastery.teleport_distance(5)] == [6, 7, 8] and SkillMastery.teleport_grace(4) > 0.0, "TELEPORT jumps further and lands safe")
+	_check(is_equal_approx(freeze.duration, 10.5) and world.enemy_time_scale < 0.13, "FREEZE: 10.5 s and much slower enemies at MASTER (%.3f)" % world.enemy_time_scale)
+	_check([SkillMastery.blast_radius(&"bomb", 1), SkillMastery.blast_radius(&"bomb", 5), SkillMastery.blast_radius(&"bomb", 10)] == [5, 7, 9], "BOMB radius 5 / 7 / 9")
+	_check([SkillMastery.blast_radius(&"flame", 1), SkillMastery.blast_radius(&"flame", 10)] == [4, 8], "FLAME radius 4 -> 8")
+	_check([SkillMastery.teleport_distance(1), SkillMastery.teleport_distance(10)] == [6, 10] and SkillMastery.teleport_grace(10) > SkillMastery.teleport_grace(2) and SkillMastery.teleport_grace(1) == 0.0, "TELEPORT jumps further and lands safer")
+	_check(SkillMastery.energy_refund(&"bomb", 10) == 27.0 and SkillMastery.energy_refund(&"flame", 10) == 18.0 and SkillMastery.energy_refund(&"dash", 10) == 0.0, "BOMB and FLAME give energy back")
 
-	# SHIELD: one hit normally, two at MASTER, and a longer grace period
+	# a mastered bomb really refunds energy and uses the big radius
+	_set_points(&"bomb", 280)
+	world.energy = 0.0
+	world.abilities.grant(&"bomb")
+	world.abilities.use_slot(0)
+	_check(world.energy >= 26.0, "a MASTER bomb gives its energy back (%.1f)" % world.energy)
+
+	# SHIELD: one hit normally, two from level 5, three at MASTER, and a longer grace period
 	_set_points(&"shield", 0)
 	world.abilities.grant_active(&"shield")
 	_check(world.abilities.consume_shield() and not world.abilities.consume_shield(), "SHIELD blocks one hit at level 1")
 	world.abilities.clear_active()
-	_set_points(&"shield", 110)
+	_set_points(&"shield", 48)
 	world.abilities.grant_active(&"shield")
-	var first := world.abilities.consume_shield()
-	var still_up := world.abilities.active_power(&"shield") != null
-	var second := world.abilities.consume_shield()
-	_check(first and still_up and second and not world.abilities.consume_shield(), "SHIELD blocks two hits at MASTER")
-	_check(SkillMastery.shield_grace(5) > SkillMastery.shield_grace(1), "SHIELD grace grows with mastery")
+	var two := [world.abilities.consume_shield(), world.abilities.consume_shield(), world.abilities.consume_shield()]
+	_check(two == [true, true, false], "SHIELD blocks two hits from level 5")
+	world.abilities.clear_active()
+	_set_points(&"shield", 280)
+	world.abilities.grant_active(&"shield")
+	var three := [world.abilities.consume_shield(), world.abilities.consume_shield(), world.abilities.consume_shield(), world.abilities.consume_shield()]
+	_check(three == [true, true, true, false], "SHIELD blocks three hits at MASTER")
+	_check(SkillMastery.shield_grace(10) > SkillMastery.shield_grace(5) and SkillMastery.shield_grace(5) > SkillMastery.shield_grace(1), "SHIELD grace grows with mastery")
 	world.dispose()
 
 	# practising: uses become points, level-ups are reported, training costs coins
 	Save.data["skills"] = {"points": {}}
-	var ups := SkillMastery.award({"bomb": 8, "dash": 3})
+	var ups := SkillMastery.award({"bomb": 5, "dash": 3})
 	_check(ups.size() == 1 and ups[0]["id"] == &"bomb" and ups[0]["level"] == 2 and SkillMastery.points(&"dash") == 3, "practice raises mastery and reports level-ups")
 	Save.profile["coins"] = 500
 	var cost := SkillMastery.train_cost(&"dash")
@@ -230,16 +267,16 @@ func _test_skill_mastery() -> void:
 	_check(bool(trained["ok"]) and int(Save.profile["coins"]) == 500 - cost and SkillMastery.points(&"dash") == 3 + SkillMastery.TRAIN_POINTS, "training costs coins and adds points (%d)" % cost)
 	Save.profile["coins"] = 0
 	_check(not bool(SkillMastery.train(&"dash")["ok"]), "training needs enough coins")
-	_set_points(&"dash", 110)
+	_set_points(&"dash", 280)
 	_check(SkillMastery.train_cost(&"dash") == -1, "a MASTER skill cannot be trained further")
 
 	# fairness: Daily Challenge and Portal ignore mastery, normal modes use it
-	_set_points(&"ghost", 110)
+	_set_points(&"ghost", 280)
 	var daily := _new_world("daily", "basic")
 	_check(not SkillMastery.enabled and SkillMastery.level(&"ghost") == 1, "Daily Challenge ignores mastery")
 	daily.dispose()
 	var normal := _new_world("survival", "basic")
-	_check(SkillMastery.enabled and SkillMastery.level(&"ghost") == 5, "normal modes use mastery")
+	_check(SkillMastery.enabled and SkillMastery.level(&"ghost") == 10, "normal modes use mastery")
 	normal.dispose()
 	Save.data["skills"] = {"points": {}}
 

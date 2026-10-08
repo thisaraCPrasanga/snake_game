@@ -7,7 +7,7 @@ var _main: Control
 func _ready() -> void:
 	Save.profile["coins"] = 400
 	Save.profile["runs"] = 20
-	Save.data["skills"] = {"points": {"dash": 30, "shield": 112, "ghost": 9, "freeze": 60, "bomb": 3}}
+	Save.data["skills"] = {"points": {"dash": 30, "shield": 280, "ghost": 9, "freeze": 60, "bomb": 3, "teleport": 155}}
 	StreakManager.popup_shown = true
 	_main = load("res://scenes/main/main.tscn").instantiate()
 	add_child(_main)

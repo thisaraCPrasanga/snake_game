@@ -22,7 +22,9 @@ var _flash: ColorRect
 var _banner: ShiftBanner
 var _edge: EdgeGlow
 var _countdown: Label
-var _hint: Label
+## Tools set this to preview the phone version of the controls hint on a PC.
+static var preview_mobile_hint := false
+var _hint: Control
 var _pause_menu: PauseMenu
 var _over_panel: ResultPanel
 var _override_card: PanelContainer
@@ -166,12 +168,7 @@ func _build_scene() -> void:
 	_countdown.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_countdown.visible = false
 	add_child(_countdown)
-	_hint = UIKit.label("SWIPE  /  ARROWS  /  WASD", 26, DS.TEXT, HORIZONTAL_ALIGNMENT_CENTER, true)
-	_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_hint.anchor_left = 0.0
-	_hint.anchor_right = 1.0
-	_hint.offset_top = 640
-	_hint.visible = false
+	_hint = _build_hint()
 	add_child(_hint)
 
 	_pause_menu = PauseMenu.new()
@@ -296,6 +293,34 @@ func _on_timed_out() -> void:
 	_input.enabled = false
 	Audio.play_music(&"")
 	_show_banner("PORTAL CLOSING", "%d energy collected" % world.stats.orbs, DS.SECONDARY, 1.6, false, &"modes")
+
+
+## "How do I steer?" card for the first runs: a looping demo of the chosen control style and one plain sentence.
+func _build_hint() -> Control:
+	var control := clampi(int(Save.settings["control"]), 0, 2)
+	var sentences: Array[String] = ["SWIPE ANYWHERE TO TURN", "TAP THE ARROWS TO TURN", "SWIPE OR TAP THE ARROWS"]
+	var on_pc := OS.has_feature("pc") and not preview_mobile_hint
+	var text := sentences[control]
+	if on_pc:
+		text = "ARROW KEYS OR WASD TO TURN"
+	var box := VBoxContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	box.anchor_left = 0.5
+	box.anchor_right = 0.5
+	box.offset_left = -190
+	box.offset_right = 190
+	box.offset_top = 735
+	box.add_theme_constant_override("separation", 0)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if not on_pc:
+		var demo := ControlDemo.new(control as ControlDemo.Kind, DS.PRIMARY)
+		demo.custom_minimum_size = Vector2(0, 150)
+		demo.active = true
+		box.add_child(demo)
+	var label := UIKit.title(text, DS.FONT_BODY + 2, DS.TEXT)
+	box.add_child(label)
+	box.visible = false
+	return box
 
 
 func _on_victory() -> void:

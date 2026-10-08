@@ -1,14 +1,14 @@
 class_name SkillMastery
 extends RefCounted
-## Skill mastery: every skill (DASH, SHIELD, GHOST, FREEZE, BOMB, TELEPORT, FLAME) levels up from 1 to 5 (MASTER) by
-## being used in runs, or faster by training with coins. Each level makes the skill stronger.
+## Skill mastery: every skill (DASH, SHIELD, GHOST, FREEZE, BOMB, TELEPORT, FLAME) levels up from 1 to 10 (MASTER) by
+## being used in runs, or faster by training with coins. Every level makes the skill a little stronger.
 ## Mastery is switched off (level 1 for everyone) in the Daily Challenge and the Portal so those stay fair.
 
 const SKILLS: Array[StringName] = [&"dash", &"shield", &"ghost", &"freeze", &"bomb", &"teleport", &"flame"]
-const LEVEL_NAMES: Array[String] = ["NOVICE", "SKILLED", "EXPERT", "PRO", "MASTER"]
+const LEVEL_NAMES: Array[String] = ["NOVICE", "BEGINNER", "SKILLED", "ADEPT", "EXPERT", "VETERAN", "PRO", "ELITE", "CHAMPION", "MASTER"]
 ## Mastery points needed to REACH each level (level 1 is free).
-const THRESHOLDS: Array[int] = [0, 8, 24, 56, 110]
-const MAX_LEVEL := 5
+const THRESHOLDS: Array[int] = [0, 5, 14, 28, 48, 75, 110, 155, 210, 280]
+const MAX_LEVEL := 10
 const TRAIN_POINTS := 4
 
 ## Set by GameWorld for the current run.
@@ -86,50 +86,73 @@ static func train(id: StringName) -> Dictionary:
 	return {"ok": true, "level": gained}
 
 
-# --- What each level does ---------------------------------------------------------------------
+# --- What each level does (every level improves at least one number) ----------------------------
 
 ## Extra seconds of effect.
 static func duration_bonus(id: StringName, at_level: int) -> float:
 	match id:
 		&"dash":
+			return 0.35 * (at_level - 1)
+		&"ghost":
 			return 0.6 * (at_level - 1)
-		&"ghost", &"freeze":
-			return 1.0 * (at_level - 1)
+		&"freeze":
+			return 0.5 * (at_level - 1)
 	return 0.0
 
 
-## Blast radius of BOMB (base 5) and FLAME (base 4): +1 at level 2 and again at level 4.
+## Radius growth shared by BOMB / FLAME / TELEPORT: +4 cells over the ten levels.
+static func _steps(at_level: int) -> int:
+	return int(round((at_level - 1) * 4.0 / 9.0))
+
+
+## Blast radius of BOMB (base 5) and FLAME (base 4).
 static func blast_radius(id: StringName, at_level: int) -> int:
-	var base := 5 if id == &"bomb" else 4
-	return base + (1 if at_level >= 2 else 0) + (1 if at_level >= 4 else 0)
+	return (5 if id == &"bomb" else 4) + _steps(at_level)
+
+
+## Energy (out of 100) a BOMB or FLAME gives back when used.
+static func energy_refund(id: StringName, at_level: int) -> float:
+	match id:
+		&"bomb":
+			return 3.0 * (at_level - 1)
+		&"flame":
+			return 2.0 * (at_level - 1)
+	return 0.0
 
 
 static func teleport_distance(at_level: int) -> int:
-	return 6 + at_level / 2
+	return 6 + _steps(at_level)
 
 
-## Safe seconds after a TELEPORT lands (level 4 and up).
+## Safe seconds after a TELEPORT lands.
 static func teleport_grace(at_level: int) -> float:
-	return 1.0 if at_level >= 4 else 0.0
+	return 0.25 * (at_level - 1)
 
 
-## How many hits one SHIELD blocks.
+## How many hits one SHIELD blocks: 1, then 2 from level 5, 3 at MASTER.
 static func shield_charges(at_level: int) -> int:
-	return 2 if at_level >= MAX_LEVEL else 1
+	if at_level >= MAX_LEVEL:
+		return 3
+	return 2 if at_level >= 5 else 1
 
 
 ## Safe seconds right after the SHIELD blocks a hit.
 static func shield_grace(at_level: int) -> float:
-	return 1.2 + 0.4 * (at_level - 1)
+	return 1.2 + 0.2 * (at_level - 1)
 
 
 ## Extra slow-down of FREEZE (enemy speed multiplier is reduced by this).
 static func freeze_slow(at_level: int) -> float:
-	return 0.03 * (at_level - 1)
+	return 0.015 * (at_level - 1)
 
 
 static func dash_speed(at_level: int) -> float:
-	return 1.6 + 0.04 * (at_level - 1)
+	return 1.6 + 0.025 * (at_level - 1)
+
+
+## Safe seconds after GHOST ends.
+static func ghost_grace(at_level: int) -> float:
+	return 0.5 + 0.1 * (at_level - 1)
 
 
 ## Player-facing one-liner for a skill at a level.
@@ -137,19 +160,18 @@ static func describe(id: StringName, at_level: int) -> String:
 	var base := float(GameData.by_id("powerups", id).get("duration", 0.0))
 	match id:
 		&"dash":
-			return "Lasts %.1f s, %d%% faster" % [base + duration_bonus(id, at_level), int(round((dash_speed(at_level) - 1.0) * 100.0))]
+			return "Lasts %.1f s, %.1f%% faster" % [base + duration_bonus(id, at_level), (dash_speed(at_level) - 1.0) * 100.0]
 		&"shield":
 			var hits := shield_charges(at_level)
 			return "Blocks %d hit%s, then %.1f s safe" % [hits, "s" if hits > 1 else "", shield_grace(at_level)]
 		&"ghost":
-			return "Lasts %d s through walls and bodies" % int(base + duration_bonus(id, at_level))
+			return "Lasts %.1f s, %.1f s safe after" % [base + duration_bonus(id, at_level), ghost_grace(at_level)]
 		&"freeze":
-			return "Lasts %d s, enemies at %d%% speed" % [int(base + duration_bonus(id, at_level)), int(round((0.25 - freeze_slow(at_level)) * 100.0))]
+			return "Lasts %.1f s, enemies at %.1f%% speed" % [base + duration_bonus(id, at_level), (0.25 - freeze_slow(at_level)) * 100.0]
 		&"bomb":
-			return "Blast radius %d" % blast_radius(id, at_level)
+			return "Blast radius %d, +%d energy back" % [blast_radius(id, at_level), int(energy_refund(id, at_level))]
 		&"teleport":
-			var text := "Jumps %d cells ahead" % teleport_distance(at_level)
-			return text + ", safe landing" if at_level >= 4 else text
+			return "Jumps %d cells, %.2f s safe landing" % [teleport_distance(at_level), teleport_grace(at_level)]
 		&"flame":
-			return "Burns hazards within %d cells" % blast_radius(id, at_level)
+			return "Burns within %d cells, +%d energy back" % [blast_radius(id, at_level), int(energy_refund(id, at_level))]
 	return ""

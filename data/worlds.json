@@ -1,5 +1,34 @@
 [
   {
+    "id": "square_arena",
+    "name": "SQUARE ARENA",
+    "playable": true,
+    "theme": "neon_city",
+    "accent": "#62e4f0",
+    "tagline": "A plain square: the best place to learn.",
+    "hazard": "barrier",
+    "music": "game",
+    "enemies": [
+      "hunter",
+      "virus",
+      "collector",
+      "shadow"
+    ],
+    "shift_weights": {
+      "gravity": 1.0,
+      "moving_walls": 1.0,
+      "darkness": 1.0,
+      "time_freeze": 1.0,
+      "chaos": 1.0,
+      "energy_storm": 1.0
+    },
+    "level": 1,
+    "map": "square",
+    "hazard_name": "No obstacles in the arena",
+    "shape_name": "Open square",
+    "tier": 0
+  },
+  {
     "id": "neon_city",
     "name": "NEON CITY",
     "playable": true,
@@ -25,7 +54,8 @@
     "level": 1,
     "map": "neon_city",
     "hazard_name": "Roadblocks that light up",
-    "shape_name": "City blocks"
+    "shape_name": "City blocks",
+    "tier": 0
   },
   {
     "id": "digital_forest",
@@ -49,7 +79,8 @@
     "level": 3,
     "map": "digital_forest",
     "hazard_name": "Creeping data vines",
-    "shape_name": "Oval grove with trees"
+    "shape_name": "Oval grove with trees",
+    "tier": 1
   },
   {
     "id": "space_station",
@@ -73,7 +104,8 @@
     "level": 5,
     "map": "space_station",
     "hazard_name": "Airlock doors open and shut",
-    "shape_name": "Ring around two core modules"
+    "shape_name": "Ring around two core modules",
+    "tier": 2
   },
   {
     "id": "virus_world",
@@ -97,7 +129,8 @@
     "level": 8,
     "map": "virus_world",
     "hazard_name": "Spreading toxic pools",
-    "shape_name": "Round petri dish with blobs"
+    "shape_name": "Round petri dish with blobs",
+    "tier": 3
   },
   {
     "id": "ai_core",
@@ -122,7 +155,8 @@
     "level": 12,
     "map": "ai_core",
     "hazard_name": "Sweeping laser lines",
-    "shape_name": "Octagon circuit board with chips"
+    "shape_name": "Octagon circuit board with chips",
+    "tier": 4
   },
   {
     "id": "portal_dimension",
@@ -139,6 +173,7 @@
     "shift_weights": {},
     "level": 1,
     "hazard_name": "none",
-    "shape_name": "Open diamond"
+    "shape_name": "Open diamond",
+    "tier": 5
   }
 ]
