@@ -1,0 +1,23 @@
+# Godot caches (regenerated automatically)
+.godot/
+.import/
+export_credentials.cfg
+
+# Build outputs (large; rebuild with the export commands in README.md)
+build/
+*.apk
+*.aab
+*.idsig
+*.exe
+*.pck
+
+# Signing keys must never be committed
+*.keystore
+*.jks
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.tmp
+*.log
+__pycache__/

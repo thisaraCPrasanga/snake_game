@@ -1,0 +1,92 @@
+[
+ {
+  "id": "energy_storm",
+  "name": "ENERGY STORM",
+  "color": "#ffe27a",
+  "duration": 11.0,
+  "warning": 2.5,
+  "cooldown": [
+   11,
+   16
+  ],
+  "weight": 1.0,
+  "min_difficulty": 0.0,
+  "hint": "Orbs rain down. Lightning follows.",
+  "extreme": false
+ },
+ {
+  "id": "time_freeze",
+  "name": "TIME FREEZE",
+  "color": "#8fe3ff",
+  "duration": 8.0,
+  "warning": 2.5,
+  "cooldown": [
+   12,
+   17
+  ],
+  "weight": 1.0,
+  "min_difficulty": 0.0,
+  "hint": "Enemies are frozen. Touch them to shatter.",
+  "extreme": false
+ },
+ {
+  "id": "gravity",
+  "name": "GRAVITY SHIFT",
+  "color": "#a58bff",
+  "duration": 12.0,
+  "warning": 2.5,
+  "cooldown": [
+   11,
+   16
+  ],
+  "weight": 1.0,
+  "min_difficulty": 0.5,
+  "hint": "Orbs fall. Speed follows the pull.",
+  "extreme": false
+ },
+ {
+  "id": "moving_walls",
+  "name": "MOVING WALLS",
+  "color": "#ffa05a",
+  "duration": 14.0,
+  "warning": 2.8,
+  "cooldown": [
+   12,
+   17
+  ],
+  "weight": 1.0,
+  "min_difficulty": 1.0,
+  "hint": "Walls sweep the arena.",
+  "extreme": false
+ },
+ {
+  "id": "darkness",
+  "name": "DARKNESS",
+  "color": "#9aa6ff",
+  "duration": 11.0,
+  "warning": 2.5,
+  "cooldown": [
+   12,
+   17
+  ],
+  "weight": 0.9,
+  "min_difficulty": 1.2,
+  "hint": "You can only see nearby.",
+  "extreme": true
+ },
+ {
+  "id": "chaos",
+  "name": "CHAOS SHIFT",
+  "color": "#ff6f91",
+  "duration": 10.0,
+  "warning": 2.5,
+  "cooldown": [
+   13,
+   18
+  ],
+  "weight": 0.9,
+  "min_difficulty": 1.5,
+  "hint": "Everything speeds up. Orbs worth double.",
+  "extreme": true
+ }
+]

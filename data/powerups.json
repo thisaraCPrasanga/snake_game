@@ -1,0 +1,9 @@
+[
+  {"id": "dash", "name": "DASH", "color": "#ffe27a", "duration": 4.0, "weight": 3.0, "desc": "Burst of speed. Ram enemies and break hazards."},
+  {"id": "shield", "name": "SHIELD", "color": "#55e6ff", "duration": 25.0, "weight": 3.0, "desc": "Survive one collision."},
+  {"id": "ghost", "name": "GHOST", "color": "#c8d0ff", "duration": 5.0, "weight": 2.0, "desc": "Pass through walls, hazards and bodies."},
+  {"id": "freeze", "name": "FREEZE", "color": "#8fe3ff", "duration": 6.0, "weight": 2.0, "desc": "Slows enemies and hazards."},
+  {"id": "bomb", "name": "BOMB", "color": "#ffa05a", "duration": 0.0, "weight": 2.0, "desc": "Destroys everything nearby."},
+  {"id": "teleport", "name": "TELEPORT", "color": "#ff7ad9", "duration": 0.0, "weight": 2.0, "desc": "Jump forward to safety."},
+  {"id": "flame", "name": "FLAME", "color": "#ff8a4d", "duration": 0.0, "weight": 0.0, "desc": "Burns nearby hazards."}
+]

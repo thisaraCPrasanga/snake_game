@@ -1,0 +1,145 @@
+[
+ {
+  "id": "basic",
+  "name": "BASIC",
+  "color": "#55e6ff",
+  "cost": 0,
+  "level": 1,
+  "desc": "Balanced and reliable. No tricks, no weaknesses.",
+  "tick_mult": 1.0,
+  "score_mult": 1.0,
+  "passive": "",
+  "special": null,
+  "pros": [
+   "Balanced"
+  ],
+  "cons": [],
+  "stats": {
+   "speed": 3,
+   "score": 3,
+   "control": 4,
+   "ability": 1
+  },
+  "ability_desc": "No special ability. Pure skill."
+ },
+ {
+  "id": "speed",
+  "name": "SPEED",
+  "color": "#ffe27a",
+  "cost": 250,
+  "level": 2,
+  "desc": "Fast and twitchy. Rewards sharp reflexes.",
+  "tick_mult": 0.86,
+  "score_mult": 1.15,
+  "passive": "",
+  "special": null,
+  "pros": [
+   "Faster movement",
+   "+15% score"
+  ],
+  "cons": [
+   "Harder to control"
+  ],
+  "stats": {
+   "speed": 5,
+   "score": 4,
+   "control": 2,
+   "ability": 1
+  },
+  "ability_desc": "No special ability. Everything happens faster."
+ },
+ {
+  "id": "ghost",
+  "name": "GHOST",
+  "color": "#c8d0ff",
+  "cost": 500,
+  "level": 4,
+  "desc": "Phase through everything for a moment. Recharges over time.",
+  "tick_mult": 1.0,
+  "score_mult": 0.9,
+  "passive": "",
+  "special": {
+   "powerup": "ghost",
+   "duration": 2.2,
+   "cooldown": 22.0,
+   "label": "PHASE"
+  },
+  "pros": [
+   "PHASE: 2s of ghosting"
+  ],
+  "cons": [
+   "-10% score"
+  ],
+  "stats": {
+   "speed": 3,
+   "score": 2,
+   "control": 3,
+   "ability": 4
+  },
+  "ability_desc": "PHASE: pass through walls, hazards and bodies for 2 seconds. Recharges in 22s."
+ },
+ {
+  "id": "fire",
+  "name": "FIRE",
+  "color": "#ff8a4d",
+  "cost": 800,
+  "level": 6,
+  "desc": "Burns hazards on contact. Flame burst clears the area.",
+  "tick_mult": 1.05,
+  "score_mult": 0.95,
+  "passive": "burn",
+  "special": {
+   "powerup": "flame",
+   "duration": 0.0,
+   "cooldown": 18.0,
+   "label": "BURST"
+  },
+  "pros": [
+   "Burns hazards",
+   "BURST clears nearby"
+  ],
+  "cons": [
+   "Slightly slower",
+   "-5% score"
+  ],
+  "stats": {
+   "speed": 2,
+   "score": 2,
+   "control": 3,
+   "ability": 4
+  },
+  "ability_desc": "Burns hazards on contact. BURST clears everything nearby every 18s."
+ },
+ {
+  "id": "time",
+  "name": "TIME",
+  "color": "#8fe3ff",
+  "cost": 1200,
+  "level": 8,
+  "desc": "Bends time. Slow the whole arena on demand.",
+  "tick_mult": 1.04,
+  "score_mult": 0.9,
+  "passive": "",
+  "special": {
+   "powerup": "freeze",
+   "duration": 4.0,
+   "cooldown": 28.0,
+   "label": "CHRONO",
+   "strength": 0.35
+  },
+  "pros": [
+   "CHRONO: slows enemies"
+  ],
+  "cons": [
+   "Slightly slower",
+   "-10% score"
+  ],
+  "stats": {
+   "speed": 2,
+   "score": 2,
+   "control": 4,
+   "ability": 5
+  },
+  "ability_desc": "CHRONO slows every enemy and hazard for 4 seconds. Recharges in 28s."
+ }
+]

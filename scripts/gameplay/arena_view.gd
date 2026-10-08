@@ -1,0 +1,453 @@
+class_name ArenaView
+extends Node2D
+## Renders the arena, the snake, pickups, enemies and effects from a GameWorld.
+
+var world: GameWorld
+var particles := ParticlePool.new(300)
+var time := 0.0
+var snake_visible := true
+
+var _theme: Dictionary = {}
+var _skin: Dictionary = {}
+var _trail: Dictionary = {}
+var _bg: Color
+var _grid_color: Color
+var _border: Color
+var _border2: Color
+var _head_color: Color
+var _body_a: Color
+var _body_b: Color
+var _glow: Color
+var _pattern := "plain"
+var _trail_kind := "none"
+var _trail_color := Color.WHITE
+var _trail_timer := 0.0
+var _popups: Array[Dictionary] = []
+var _font: Font = DS.display_font()
+var _quality := 2
+var _map: ArenaMap
+var _happy := 0.0
+
+
+func configure(theme: Dictionary, skin: Dictionary, trail: Dictionary, quality: int) -> void:
+	_theme = theme
+	_skin = skin
+	_trail = trail
+	_quality = quality
+	_bg = GameData.color_of(theme, "arena_bg")
+	_grid_color = GameData.color_of(theme, "grid")
+	_border = GameData.color_of(theme, "border")
+	_border2 = GameData.color_of(theme, "border2")
+	_head_color = GameData.color_of(skin, "head")
+	_body_a = GameData.color_of(skin, "body_a")
+	_body_b = GameData.color_of(skin, "body_b")
+	_glow = GameData.color_of(skin, "glow")
+	_pattern = str(skin.get("pattern", "plain"))
+	_trail_kind = str(trail.get("kind", "none"))
+	_trail_color = GameData.color_of(trail, "color")
+	particles = ParticlePool.new([90, 180, 300][quality])
+
+
+func bind(game_world: GameWorld) -> void:
+	world = game_world
+	_map = game_world.map
+	world.burst_requested.connect(_on_burst)
+	world.popup_requested.connect(_on_popup)
+	world.orb_collected.connect(func(_orb: Orb, _points: int) -> void: _happy = 0.5)
+
+
+func restore_snake() -> void:
+	snake_visible = true
+
+
+func explode_snake() -> void:
+	snake_visible = false
+	var count := world.player.cells.size()
+	for i in count:
+		var t := float(i) / maxf(1.0, count - 1.0)
+		var color := _body_a.lerp(_body_b, t)
+		particles.burst(Config.cell_center(Vector2(world.player.cells[i])), color, 3, 260.0, 0.9, 5.0)
+
+
+func _process(delta: float) -> void:
+	time += delta
+	_happy = maxf(0.0, _happy - delta)
+	particles.update(delta)
+	for i in range(_popups.size() - 1, -1, -1):
+		_popups[i]["age"] += delta
+		if _popups[i]["age"] > 0.9:
+			_popups.remove_at(i)
+	if world != null and world.alive and snake_visible:
+		_emit_trail(delta)
+	queue_redraw()
+
+
+func _on_burst(cell: Vector2, color: Color, amount: int, speed: float) -> void:
+	var scaled := maxi(2, int(amount * [0.4, 0.7, 1.0][_quality]))
+	particles.burst(Config.cell_center(cell), color, scaled, speed)
+
+
+func _on_popup(cell: Vector2, text: String, color: Color) -> void:
+	if _popups.size() > 12:
+		_popups.remove_at(0)
+	_popups.append({"pos": Config.cell_center(cell) + Vector2(0, -14), "text": text, "color": color, "age": 0.0})
+
+
+func _emit_trail(delta: float) -> void:
+	if _trail_kind == "none" or _quality == 0:
+		return
+	_trail_timer -= delta
+	if _trail_timer > 0.0:
+		return
+	_trail_timer = 0.05 if _quality == 2 else 0.09
+	var body := world.player
+	var tail := Config.cell_center(body.visual_pos(body.length - 1, world.step_progress()))
+	match _trail_kind:
+		"particles":
+			particles.emit(tail, Vector2.from_angle(randf() * TAU) * 30.0, 0.7, 4.0, _trail_color)
+		"fire":
+			particles.emit(tail + Vector2(randf_range(-6, 6), 0), Vector2(randf_range(-15, 15), -50), 0.55, 7.0, Color(1.0, randf_range(0.3, 0.8), 0.1))
+		"lightning":
+			particles.emit(tail + Vector2(randf_range(-10, 10), randf_range(-10, 10)), Vector2.ZERO, 0.22, 5.0, _trail_color)
+			particles.emit(tail + Vector2(randf_range(-16, 16), randf_range(-16, 16)), Vector2.ZERO, 0.16, 3.0, Color.WHITE)
+		"glitch":
+			var tint := _trail_color if randf() < 0.5 else Config.CYAN
+			particles.emit(tail + Vector2(randf_range(-14, 14), randf_range(-14, 14)), Vector2.ZERO, 0.3, randf_range(4, 9), tint, 0.0)
+		"rainbow":
+			particles.emit(tail, Vector2.from_angle(randf() * TAU) * 18.0, 0.8, 6.0, Gfx.hue_color(time * 0.8))
+
+
+# --- Drawing -----------------------------------------------------------------
+
+func _draw() -> void:
+	var size := Config.ARENA_SIZE
+	if _map == null:
+		draw_rect(Rect2(Vector2.ZERO, size), _bg)
+		return
+	for rect in _map.floor_rects:
+		draw_rect(rect, _bg)
+	draw_multiline(_map.grid_lines, Color(_grid_color, 0.55), 1.0)
+	_draw_solids()
+	if world == null:
+		return
+	_draw_shift_warning(size)
+	_draw_hazards()
+	_draw_walls()
+	_draw_items()
+	_draw_orbs()
+	for enemy in world.enemies:
+		enemy.draw(self, world, time)
+	if world.boss != null:
+		world.boss.draw(self, world, time)
+	if snake_visible:
+		_draw_snake()
+	particles.draw(self)
+	if world.shifts.is_active():
+		world.shifts.current.draw_effect(self, world, time)
+	_draw_border(size)
+	_draw_popups()
+
+
+func _draw_border(_size: Vector2) -> void:
+	var pulse := 0.5 + 0.5 * sin(time * 2.0)
+	draw_multiline(_map.border_lines, Color(_border, 0.10), 10.0)
+	draw_multiline(_map.border_lines, Color(_border, 0.85), 4.0)
+
+
+## Solid obstacles inside the shape (buildings, trees, chips): tinted blocks with little lit windows.
+func _draw_solids() -> void:
+	var tint := _grid_color.darkened(0.15)
+	for cell in _map.solid_cells:
+		var rect := Rect2(Vector2(cell) * Config.CELL, Vector2(Config.CELL, Config.CELL))
+		draw_rect(rect, Color(tint, 0.95))
+		draw_rect(rect.grow(-5.0), Color(_border, 0.10))
+		var lit := (cell.x * 7 + cell.y * 13) % 3 == 0
+		draw_rect(Rect2(rect.position + Vector2(9, 9), Vector2(5, 7)), Color(_border2, 0.55 if lit else 0.18))
+		draw_rect(Rect2(rect.position + Vector2(18, 17), Vector2(5, 7)), Color(_border2, 0.18 if lit else 0.5))
+
+
+func _draw_shift_warning(size: Vector2) -> void:
+	var shifts := world.shifts
+	if shifts.state != ShiftManager.State.WARNING:
+		return
+	var pulse := 0.5 + 0.5 * sin(time * 12.0)
+	var color := shifts.current.color
+	for rect in _map.floor_rects:
+		draw_rect(rect, Color(color, 0.05 + 0.08 * pulse))
+
+
+func _draw_hazards() -> void:
+	for hazard in world.hazards:
+		var color := hazard.color()
+		var pulse := 0.5 + 0.5 * sin(time * 10.0 + hazard.cell.x)
+		var center := Config.cell_center(Vector2(hazard.cell))
+		var fade := minf(1.0, hazard.life / 1.0) if hazard.warn <= 0.0 else 1.0
+		match hazard.kind:
+			Hazard.Kind.BARRIER:
+				var rect := Gfx.cell_rect(Vector2(hazard.cell), 2.0)
+				if hazard.warn > 0.0:
+					draw_rect(rect, Color(color, 0.12 + 0.3 * pulse), false, 2.0)
+				else:
+					Gfx.glow_rect(self, rect, Color(color, 0.85 * fade), 0.3)
+					draw_line(rect.position, rect.end, Color(0.05, 0.0, 0.1, 0.8), 3.0)
+					draw_line(Vector2(rect.end.x, rect.position.y), Vector2(rect.position.x, rect.end.y), Color(0.05, 0.0, 0.1, 0.8), 3.0)
+			Hazard.Kind.TOXIN:
+				if hazard.warn > 0.0:
+					Gfx.ring(self, center, 8.0 + pulse * 4.0, Color(color, 0.5), 2.0)
+				else:
+					Gfx.glow_circle(self, center, 10.0 + pulse * 2.0, Color(color, 0.55 * fade), 0.2)
+			Hazard.Kind.MINE:
+				if hazard.warn > 0.0:
+					Gfx.ring(self, center, 6.0 + hazard.warn * 14.0, Color(color, 0.4 + 0.4 * pulse), 3.0)
+				else:
+					Gfx.star(self, center, 14.0, 8.0, 8, time * 2.0, Color(color, fade))
+					draw_circle(center, 5.0, Color(1, 0.9, 0.5, fade))
+			Hazard.Kind.LASER:
+				var rect := Gfx.cell_rect(Vector2(hazard.cell), 0.0)
+				if hazard.warn > 0.0:
+					draw_rect(rect.grow(-11.0), Color(color, 0.25 + 0.4 * pulse))
+				else:
+					Gfx.glow_rect(self, rect, Color(1.0, 0.7, 0.75), 0.5)
+			Hazard.Kind.DOOR:
+				var door_rect := Gfx.cell_rect(Vector2(hazard.cell), 2.0)
+				if hazard.warn > 0.0:
+					draw_rect(door_rect, Color(color, 0.12 + 0.3 * pulse), false, 2.0)
+				elif hazard.is_lethal():
+					Gfx.glow_rect(self, door_rect, Color(Config.RED, 0.9 * fade), 0.3)
+					draw_rect(door_rect.grow(-8.0), Color(1.0, 0.8, 0.8, fade))
+				else:
+					var closing := fposmod(hazard.age, Hazard.DOOR_CYCLE) > Hazard.DOOR_OPEN - 0.45
+					var blink := not closing or int(time * 12.0) % 2 == 0
+					draw_rect(door_rect, Color(Config.RED if closing else color, (0.8 if blink else 0.2) * fade), false, 2.0)
+			Hazard.Kind.STORM:
+				if hazard.warn > 0.0:
+					Gfx.ring(self, center, 4.0 + hazard.warn * 26.0, Color(color, 0.8), 2.5)
+					draw_circle(center, 3.0, Color(color, 0.9))
+				else:
+					_draw_lightning(center)
+
+
+func _draw_lightning(target: Vector2) -> void:
+	var points := PackedVector2Array()
+	var steps := 8
+	var step_index := int(time * 40.0)
+	for i in steps + 1:
+		var t := float(i) / steps
+		var jitter := 0.0 if i == 0 or i == steps else (fposmod(sin((step_index + i) * 78.233) * 43758.5, 1.0) - 0.5) * 36.0
+		points.append(Vector2(lerpf(target.x, target.x + 6.0, t) + jitter, lerpf(-10.0, target.y, t)))
+	draw_polyline(points, Color(Config.YELLOW, 0.35), 10.0)
+	draw_polyline(points, Color.WHITE, 3.0)
+	Gfx.glow_circle(self, target, 12.0, Config.YELLOW, 0.5)
+
+
+func _draw_walls() -> void:
+	for bar in world.walls:
+		var color := Config.ORANGE
+		var pulse := 0.5 + 0.5 * sin(time * 12.0)
+		var alpha := 1.0
+		if bar.fading > 0.0:
+			alpha = bar.fading / 0.6
+		for cell in bar.cells:
+			var rect := Gfx.cell_rect(Vector2(cell), 1.5)
+			if bar.warn > 0.0:
+				draw_rect(rect, Color(color, 0.08 + 0.25 * pulse))
+				draw_rect(rect, Color(color, 0.7), false, 2.0)
+			else:
+				Gfx.glow_rect(self, rect, Color(color, 0.9 * alpha), 0.3)
+				draw_rect(rect.grow(-7.0), Color(1.0, 0.9, 0.6, alpha))
+
+
+func _draw_orb_face(center: Vector2) -> void:
+	var dark := Color(0.1, 0.05, 0.2, 0.9)
+	var blink := fposmod(time + center.x * 0.01, 3.0) < 0.1
+	for eye_side: float in [-1.0, 1.0]:
+		if blink:
+			draw_line(center + Vector2(eye_side * 3.6 - 1.6, -1.0), center + Vector2(eye_side * 3.6 + 1.6, -1.0), dark, 1.4)
+		else:
+			draw_circle(center + Vector2(eye_side * 3.6, -1.0), 1.5, dark)
+	draw_arc(center + Vector2(0, 1.8), 2.4, 0.15 * PI, 0.85 * PI, 6, dark, 1.3, true)
+
+
+func _draw_items() -> void:
+	for item in world.powerups.items:
+		var def := GameData.by_id("powerups", item.id)
+		var color := GameData.color_of(def, "color")
+		if item.ttl < 4.0 and int(time * 8.0) % 2 == 0:
+			continue
+		var bob := sin(time * 4.0 + item.age) * 2.0
+		var center := Config.cell_center(Vector2(item.cell)) + Vector2(0, bob)
+		draw_circle(center, 17.0, Color(color, 0.14))
+		draw_circle(center, 14.0, Color(0.03, 0.04, 0.12, 0.95))
+		Gfx.ring(self, center, 14.0, color, 2.5)
+		Icons.draw_powerup(self, item.id, center, 20.0, color)
+
+
+func _draw_orbs() -> void:
+	for orb in world.orbs:
+		if orb.ttl > 0.0 and orb.ttl < 3.0 and int(time * 10.0) % 2 == 0:
+			continue
+		var color := orb.color()
+		var center := Config.cell_center(Vector2(orb.cell))
+		var pulse := 0.5 + 0.5 * sin(time * 5.0 + orb.age * 2.0)
+		match orb.kind:
+			&"big":
+				Gfx.glow_circle(self, center, 12.0 + pulse * 1.5, color)
+				draw_circle(center + Vector2(-4, -4.5), 3.4, Color(1, 1, 1, 0.8))
+				_draw_orb_face(center + Vector2(0, 1.5))
+			&"rare":
+				Gfx.glow_circle(self, center, 9.0, color, 0.35)
+				Gfx.star(self, center, 18.0 + pulse * 2.0, 8.0, 5, time * 1.5, color)
+				_draw_orb_face(center + Vector2(0, 1.0))
+			&"charge":
+				Gfx.glow_circle(self, center, 10.0, color, 0.4)
+				Gfx.ring(self, center, 15.0 + pulse * 3.0, color, 2.5)
+				Gfx.star(self, center, 10.0, 4.0, 4, time * 3.0, Color.WHITE)
+			_:
+				Gfx.glow_circle(self, center, 8.5 + pulse * 1.5, color, 0.32)
+				draw_circle(center + Vector2(-2.6, -3.0), 2.6, Color(1, 1, 1, 0.85))
+
+
+func _draw_snake() -> void:
+	var body := world.player
+	var t := world.step_progress()
+	var count := body.cells.size()
+	var alpha := 1.0
+	if world.ghost:
+		alpha = 0.5
+	if world.invuln > 0.0 and int(time * 16.0) % 2 == 0:
+		alpha *= 0.45
+	if _pattern == "faded":
+		alpha *= 0.8
+	var run_points := PackedVector2Array()
+	var run_colors := PackedColorArray()
+	var glow_colors := PackedColorArray()
+	var previous := Vector2.ZERO
+	for i in count:
+		var point := Config.cell_center(body.visual_pos(i, t))
+		if i > 0 and point.distance_squared_to(previous) > pow(Config.CELL * 1.8, 2.0):
+			_flush_run(run_points, run_colors, glow_colors)
+			run_points = PackedVector2Array()
+			run_colors = PackedColorArray()
+			glow_colors = PackedColorArray()
+		var along := float(i) / maxf(1.0, count - 1.0)
+		var color := _body_a.lerp(_body_b, along)
+		if _pattern == "flicker":
+			color = color.lerp(Color(1.0, 0.9, 0.3), 0.25 * (0.5 + 0.5 * sin(time * 12.0 - i * 0.7)))
+		color.a = alpha
+		run_points.append(point)
+		run_colors.append(color)
+		glow_colors.append(Color(_glow, 0.09 * alpha))
+		previous = point
+	_flush_run(run_points, run_colors, glow_colors)
+	_draw_snake_details(body, t, alpha)
+	_draw_head(body, t, alpha)
+
+
+func _flush_run(points: PackedVector2Array, colors: PackedColorArray, glow_colors: PackedColorArray) -> void:
+	if points.size() < 2:
+		if points.size() == 1:
+			draw_circle(points[0], 12.0, colors[0])
+		return
+	if Gfx.glow_enabled:
+		draw_polyline_colors(points, glow_colors, 44.0)
+		draw_polyline_colors(points, glow_colors, 34.0)
+	draw_polyline_colors(points, colors, 26.0, Gfx.antialias)
+	var shine := PackedVector2Array()
+	for point in points:
+		shine.append(point + Vector2(-3.5, -5.0))
+	draw_polyline(shine, Color(1, 1, 1, 0.20), 6.0, true)
+	for i in range(1, points.size() - 1):
+		var incoming := points[i] - points[i - 1]
+		var outgoing := points[i + 1] - points[i]
+		if absf(incoming.cross(outgoing)) > 1.0:
+			draw_circle(points[i], 12.0, colors[i])
+	draw_circle(points[points.size() - 1], 12.0, colors[colors.size() - 1])
+
+
+func _draw_snake_details(body: SnakeBody, t: float, alpha: float) -> void:
+	if _pattern == "plain" or _pattern == "faded" or _pattern == "flicker":
+		return
+	for i in range(2, body.cells.size()):
+		var pos := Config.cell_center(body.visual_pos(i, t))
+		match _pattern:
+			"stars":
+				if i % 3 == 0:
+					var twinkle := 0.5 + 0.5 * sin(time * 6.0 + i)
+					draw_circle(pos, 2.0 + twinkle * 1.5, Color(1, 1, 1, alpha * (0.4 + 0.6 * twinkle)))
+			"plates":
+				if i % 2 == 0:
+					draw_rect(Rect2(pos - Vector2(7, 7), Vector2(14, 14)), Color(0.1, 0.16, 0.24, 0.55 * alpha))
+					draw_rect(Rect2(pos - Vector2(2.5, 2.5), Vector2(5, 5)), Color(Config.CYAN, alpha))
+			"bands":
+				if i % 3 == 0:
+					draw_circle(pos, 8.5, Color(1.0, 0.82, 0.3, 0.9 * alpha))
+			"helix":
+				var ahead := Config.cell_center(body.visual_pos(i - 1, t))
+				var behind := Config.cell_center(body.visual_pos(mini(i + 1, body.cells.size() - 1), t))
+				var perp := (ahead - behind).normalized().orthogonal()
+				var swing := sin(i * 0.9 - time * 4.0) * 7.0
+				draw_circle(pos + perp * swing, 3.4, Color(DS.ACCENT, alpha))
+				draw_circle(pos - perp * swing, 3.4, Color(DS.PRIMARY, alpha))
+				if i % 3 == 0:
+					draw_line(pos + perp * swing, pos - perp * swing, Color(1, 1, 1, 0.4 * alpha), 1.5)
+
+
+func _draw_head(body: SnakeBody, t: float, alpha: float) -> void:
+	var center := Config.cell_center(body.visual_pos(0, t))
+	var forward := Vector2(body.last_move)
+	var side := forward.orthogonal()
+	var head_color := Color(_head_color.lerp(_body_a, 0.3), alpha)
+	var snake_color := GameData.color_of(world.snake_def, "color")
+	Gfx.glow_circle(self, center, 15.0, head_color, 0.3 * alpha)
+	if world.snake_def.get("id", "basic") != "basic":
+		Gfx.ring(self, center, 16.5, Color(snake_color, 0.9 * alpha), 2.5)
+	_draw_face(center, forward, side, alpha)
+	if world.shield_up:
+		Gfx.ring(self, center, 22.0 + sin(time * 8.0) * 1.5, Color(Config.CYAN, 0.9), 3.0)
+		draw_circle(center, 22.0, Color(Config.CYAN, 0.1))
+	if world.charges > 0:
+		var gold := Color("#ffd75e")
+		for i in world.charges:
+			var angle := time * 4.0 + i * TAU / world.charges
+			draw_circle(center + Vector2.from_angle(angle) * 22.0, 3.5, gold)
+		Gfx.ring(self, center, 19.0, Color(gold, 0.45), 2.0)
+	if world.ramming:
+		for i in 3:
+			var offset := -forward * (22.0 + i * 9.0) + side * (i - 1) * 7.0
+			draw_line(center + offset, center + offset - forward * 10.0, Color(Config.YELLOW, 0.6 - i * 0.15), 3.0)
+
+
+## Big shiny eyes that blink, pink cheeks, and an open happy mouth right after eating.
+func _draw_face(center: Vector2, forward: Vector2, side: Vector2, alpha: float) -> void:
+	var dark := Color(0.08, 0.05, 0.16, alpha)
+	var blink := fposmod(time, 3.4) < 0.12
+	for eye_side: float in [-1.0, 1.0]:
+		var eye := center + forward * 3.5 + side * 7.0 * eye_side
+		draw_circle(center + forward * -1.0 + side * 12.0 * eye_side, 3.4, Color(1.0, 0.55, 0.75, 0.5 * alpha))
+		if blink:
+			draw_line(eye - side * 4.5, eye + side * 4.5, dark, 2.2, true)
+			continue
+		draw_circle(eye, 5.8, Color(1, 1, 1, alpha))
+		var pupil := eye + forward * 2.0
+		draw_circle(pupil, 3.4, dark)
+		draw_circle(pupil + Vector2(-1.1, -1.3), 1.2, Color(1, 1, 1, alpha))
+	var mouth := center + forward * 10.0
+	if _happy > 0.0:
+		draw_circle(mouth, 3.8, Color(0.55, 0.08, 0.25, alpha))
+		draw_circle(mouth + forward * 1.2, 1.9, Color(1.0, 0.45, 0.6, alpha))
+	else:
+		draw_circle(mouth, 1.4, dark)
+
+
+func _draw_popups() -> void:
+	for popup in _popups:
+		var age: float = popup["age"]
+		var fade := 1.0 - age / 0.9
+		var pos: Vector2 = popup["pos"] + Vector2(0, -age * 38.0)
+		var text: String = popup["text"]
+		var width := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+		pos.x = clampf(pos.x - width * 0.5, 4.0, Config.ARENA_SIZE.x - width - 4.0)
+		var color: Color = popup["color"]
+		color.a = fade
+		draw_string_outline(_font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 5, Color(0, 0, 0, fade * 0.8))
+		draw_string(_font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, color)

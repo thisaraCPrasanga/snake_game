@@ -1,0 +1,56 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="SNAKE//SHIFT"
+config/description="A modern neon arcade evolution of classic Snake."
+config/version="1.0.0"
+config/quit_on_go_back=false
+run/main_scene="res://scenes/main/main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+run/max_fps=60
+boot_splash/bg_color=Color(0.02, 0.02, 0.06, 1)
+boot_splash/image="res://assets/sprites/splash.png"
+boot_splash/fullsize=false
+boot_splash/use_filter=true
+config/icon="res://assets/icon/icon_512.png"
+
+[autoload]
+
+Save="*res://scripts/core/save_manager.gd"
+Audio="*res://scripts/core/audio_manager.gd"
+Ads="*res://scripts/ads/ad_manager.gd"
+
+[debug]
+
+gdscript/warnings/unused_signal=0
+gdscript/warnings/integer_division=0
+
+[display]
+
+window/size/viewport_width=720
+window/size/viewport_height=1280
+window/size/window_width_override=450
+window/size/window_height_override=800
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=1
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.02, 0.02, 0.06, 1)

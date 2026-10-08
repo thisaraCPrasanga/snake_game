@@ -1,0 +1,6 @@
+[
+  {"id": "hunter", "name": "HUNTER", "color": "#ff6f91", "hp": 1, "length": 3, "period": 0.44, "min_diff": 1.0, "weight": 3.0, "score": 60, "coins": 1, "drops": 1},
+  {"id": "virus", "name": "VIRUS", "color": "#62ffa8", "hp": 1, "length": 1, "period": 0.26, "min_diff": 1.6, "weight": 2.0, "score": 50, "coins": 1, "drops": 0},
+  {"id": "collector", "name": "COLLECTOR", "color": "#ffe27a", "hp": 1, "length": 1, "period": 0.28, "min_diff": 2.0, "weight": 2.0, "score": 80, "coins": 2, "drops": 1},
+  {"id": "shadow", "name": "SHADOW SNAKE", "color": "#a77bff", "hp": 1, "length": 4, "period": 0.24, "min_diff": 3.5, "weight": 1.5, "score": 150, "coins": 3, "drops": 3}
+]

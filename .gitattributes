@@ -1,0 +1,6 @@
+# Keep line endings identical on every machine (the .sh tools must stay LF)
+* text=auto eol=lf
+*.png binary
+*.ttf binary
+*.jpg binary
+*.ico binary

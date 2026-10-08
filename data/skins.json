@@ -1,0 +1,73 @@
+[
+ {
+  "id": "cyber",
+  "name": "CYBER",
+  "cost": 0,
+  "head": "#e6ffff",
+  "body_a": "#55e6ff",
+  "body_b": "#2a5bff",
+  "glow": "#55e6ff",
+  "pattern": "plain"
+ },
+ {
+  "id": "fire",
+  "name": "INFERNO",
+  "cost": 150,
+  "head": "#fff1b0",
+  "body_a": "#ffb020",
+  "body_b": "#ff2b1f",
+  "glow": "#ff8a4d",
+  "pattern": "flicker"
+ },
+ {
+  "id": "galaxy",
+  "name": "GALAXY",
+  "cost": 250,
+  "head": "#ffffff",
+  "body_a": "#a58bff",
+  "body_b": "#ff7ad9",
+  "glow": "#b07bff",
+  "pattern": "stars"
+ },
+ {
+  "id": "ghost",
+  "name": "SPECTER",
+  "cost": 300,
+  "head": "#ffffff",
+  "body_a": "#dfe6ff",
+  "body_b": "#8e9bd6",
+  "glow": "#c8d0ff",
+  "pattern": "faded"
+ },
+ {
+  "id": "robot",
+  "name": "ROBOT",
+  "cost": 400,
+  "head": "#f0f4ff",
+  "body_a": "#9fb3c8",
+  "body_b": "#4d6a8a",
+  "glow": "#8fe3ff",
+  "pattern": "plates"
+ },
+ {
+  "id": "samurai",
+  "name": "SAMURAI",
+  "cost": 500,
+  "head": "#ffe9c8",
+  "body_a": "#ff6f91",
+  "body_b": "#8a0f2a",
+  "glow": "#ff6f91",
+  "pattern": "bands"
+ },
+ {
+  "id": "helix",
+  "name": "HELIX",
+  "cost": 0,
+  "secret": true,
+  "head": "#ffffff",
+  "body_a": "#ff7ad9",
+  "body_b": "#55e6ff",
+  "glow": "#a58bff",
+  "pattern": "helix"
+ }
+]

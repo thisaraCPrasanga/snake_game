@@ -1,0 +1,133 @@
+[
+  {
+    "id": "classic",
+    "name": "CLASSIC",
+    "color": "#62ffa8",
+    "desc": "Pure snake. No tricks. Speed rises as you grow.",
+    "shifts": false,
+    "enemies": false,
+    "powerups": false,
+    "hazards": false,
+    "boss": "none",
+    "difficulty_scale": 0.6,
+    "difficulty_cap": 6.0,
+    "time_score": 0,
+    "lives": 1
+  },
+  {
+    "id": "survival",
+    "name": "SURVIVAL",
+    "color": "#55e6ff",
+    "desc": "SHIFTs, enemies and power-ups. Survive as long as you can.",
+    "shifts": true,
+    "enemies": true,
+    "powerups": true,
+    "hazards": true,
+    "boss": "none",
+    "difficulty_scale": 1.0,
+    "difficulty_cap": 10.0,
+    "time_score": 4,
+    "lives": 1
+  },
+  {
+    "id": "infinite",
+    "name": "INFINITE",
+    "color": "#ff7ad9",
+    "desc": "Difficulty never stops rising. A boss arrives every few minutes.",
+    "shifts": true,
+    "enemies": true,
+    "powerups": true,
+    "hazards": true,
+    "boss": "periodic",
+    "boss_interval": 150.0,
+    "difficulty_scale": 1.1,
+    "difficulty_cap": 99.0,
+    "time_score": 6,
+    "lives": 1
+  },
+  {
+    "id": "boss_rush",
+    "name": "BOSS RUSH",
+    "color": "#ffa05a",
+    "desc": "Defeat THE GIANT three times. Each one is stronger. Grab gold charge orbs, then ram it.",
+    "shifts": false,
+    "enemies": false,
+    "powerups": true,
+    "hazards": false,
+    "boss": "rush",
+    "boss_count": 3,
+    "difficulty_scale": 0.8,
+    "difficulty_cap": 6.0,
+    "time_score": 0,
+    "lives": 1
+  },
+  {
+    "id": "daily",
+    "name": "DAILY CHALLENGE",
+    "color": "#ffe27a",
+    "desc": "Same seed for everyone today, plus one twist. Beat your best.",
+    "shifts": true,
+    "enemies": true,
+    "powerups": true,
+    "hazards": true,
+    "boss": "none",
+    "difficulty_scale": 1.0,
+    "difficulty_cap": 10.0,
+    "time_score": 4,
+    "seeded": true,
+    "modifiers": [
+      {
+        "id": "storm_day",
+        "name": "STORM DAY",
+        "desc": "Only ENERGY STORM and CHAOS SHIFTs.",
+        "force_shifts": [
+          "energy_storm",
+          "chaos"
+        ]
+      },
+      {
+        "id": "hunted",
+        "name": "HUNTED",
+        "desc": "More enemies, orbs worth 1.5x.",
+        "enemy_cap_bonus": 2,
+        "orb_value_mult": 1.5
+      },
+      {
+        "id": "turbo",
+        "name": "TURBO",
+        "desc": "Faster snake, orbs worth 1.4x.",
+        "speed_bonus": 1.15,
+        "orb_value_mult": 1.4
+      },
+      {
+        "id": "dark_day",
+        "name": "BLACKOUT",
+        "desc": "Only DARKNESS and GRAVITY SHIFTs.",
+        "force_shifts": [
+          "darkness",
+          "gravity"
+        ]
+      }
+    ],
+    "lives": 1
+  },
+  {
+    "id": "portal",
+    "name": "PORTAL",
+    "color": "#a58bff",
+    "hidden": true,
+    "desc": "Bonus dimension: collect as much energy as you can.",
+    "shifts": false,
+    "enemies": false,
+    "powerups": false,
+    "hazards": false,
+    "boss": "none",
+    "difficulty_scale": 0.3,
+    "difficulty_cap": 1.0,
+    "time_score": 0,
+    "lives": 1,
+    "time_limit": 25.0,
+    "orb_bonus": 5,
+    "tick_mult": 0.88
+  }
+]

@@ -1,0 +1,8 @@
+[
+  {"id": "none", "name": "NONE", "cost": 0, "color": "#ffffff", "kind": "none"},
+  {"id": "particles", "name": "SPARKS", "cost": 150, "color": "#55e6ff", "kind": "particles"},
+  {"id": "fire", "name": "FLAMES", "cost": 250, "color": "#ff7a1f", "kind": "fire"},
+  {"id": "lightning", "name": "LIGHTNING", "cost": 300, "color": "#ffe27a", "kind": "lightning"},
+  {"id": "glitch", "name": "GLITCH", "cost": 350, "color": "#ff7ad9", "kind": "glitch"},
+  {"id": "rainbow", "name": "RAINBOW", "cost": 450, "color": "#ffffff", "kind": "rainbow"}
+]

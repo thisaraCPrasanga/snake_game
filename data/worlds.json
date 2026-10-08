@@ -1,0 +1,144 @@
+[
+  {
+    "id": "neon_city",
+    "name": "NEON CITY",
+    "playable": true,
+    "theme": "neon_city",
+    "accent": "#55e6ff",
+    "tagline": "Roadblocks light up the grid.",
+    "hazard": "barrier",
+    "music": "game",
+    "enemies": [
+      "hunter",
+      "virus",
+      "collector",
+      "shadow"
+    ],
+    "shift_weights": {
+      "gravity": 1.0,
+      "moving_walls": 1.0,
+      "darkness": 1.0,
+      "time_freeze": 1.0,
+      "chaos": 1.0,
+      "energy_storm": 1.0
+    },
+    "level": 1,
+    "map": "neon_city",
+    "hazard_name": "Roadblocks that light up",
+    "shape_name": "City blocks"
+  },
+  {
+    "id": "digital_forest",
+    "name": "DIGITAL FOREST",
+    "playable": true,
+    "theme": "forest",
+    "accent": "#62ffa8",
+    "tagline": "Data vines grow through the grid.",
+    "hazard": "vine",
+    "music": "forest",
+    "enemies": [
+      "hunter",
+      "collector",
+      "shadow"
+    ],
+    "shift_weights": {
+      "gravity": 1.5,
+      "darkness": 1.5,
+      "energy_storm": 1.0
+    },
+    "level": 3,
+    "map": "digital_forest",
+    "hazard_name": "Creeping data vines",
+    "shape_name": "Oval grove with trees"
+  },
+  {
+    "id": "space_station",
+    "name": "SPACE STATION",
+    "playable": true,
+    "theme": "space",
+    "accent": "#a58bff",
+    "tagline": "Airlock doors cycle open and shut.",
+    "hazard": "airlock",
+    "music": "station",
+    "enemies": [
+      "hunter",
+      "virus",
+      "shadow"
+    ],
+    "shift_weights": {
+      "gravity": 2.0,
+      "moving_walls": 1.5,
+      "time_freeze": 1.0
+    },
+    "level": 5,
+    "map": "space_station",
+    "hazard_name": "Airlock doors open and shut",
+    "shape_name": "Ring around two core modules"
+  },
+  {
+    "id": "virus_world",
+    "name": "VIRUS WORLD",
+    "playable": true,
+    "theme": "virus",
+    "accent": "#ff6f91",
+    "tagline": "Toxic pools spread everywhere.",
+    "hazard": "toxin",
+    "music": "virus",
+    "enemies": [
+      "virus",
+      "hunter",
+      "collector"
+    ],
+    "shift_weights": {
+      "chaos": 2.0,
+      "energy_storm": 1.5,
+      "darkness": 1.0
+    },
+    "level": 8,
+    "map": "virus_world",
+    "hazard_name": "Spreading toxic pools",
+    "shape_name": "Round petri dish with blobs"
+  },
+  {
+    "id": "ai_core",
+    "name": "AI CORE",
+    "playable": true,
+    "theme": "core",
+    "accent": "#ffa05a",
+    "tagline": "Laser grids sweep the core.",
+    "hazard": "laser",
+    "music": "core",
+    "enemies": [
+      "shadow",
+      "hunter",
+      "virus",
+      "collector"
+    ],
+    "shift_weights": {
+      "chaos": 1.5,
+      "moving_walls": 2.0,
+      "darkness": 1.5
+    },
+    "level": 12,
+    "map": "ai_core",
+    "hazard_name": "Sweeping laser lines",
+    "shape_name": "Octagon circuit board with chips"
+  },
+  {
+    "id": "portal_dimension",
+    "name": "UNKNOWN DIMENSION",
+    "playable": true,
+    "hidden": true,
+    "theme": "dimension",
+    "accent": "#d36bff",
+    "tagline": "COLLECT AS MUCH ENERGY AS POSSIBLE.",
+    "hazard": "barrier",
+    "music": "core",
+    "map": "portal",
+    "enemies": [],
+    "shift_weights": {},
+    "level": 1,
+    "hazard_name": "none",
+    "shape_name": "Open diamond"
+  }
+]

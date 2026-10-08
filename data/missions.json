@@ -1,0 +1,233 @@
+[
+ {
+  "id": "orbs_50",
+  "pool": "regular",
+  "title": "Collect 50 energy orbs",
+  "stat": "orbs",
+  "scope": "total",
+  "target": 50,
+  "coins": 40,
+  "xp": 40,
+  "name": "COLLECTOR"
+ },
+ {
+  "id": "orbs_300",
+  "pool": "regular",
+  "title": "Collect 300 energy orbs",
+  "stat": "orbs",
+  "scope": "total",
+  "target": 300,
+  "coins": 150,
+  "xp": 150,
+  "name": "ENERGY HOARDER"
+ },
+ {
+  "id": "survive_180",
+  "pool": "regular",
+  "title": "Survive for 3 minutes",
+  "stat": "time",
+  "scope": "run",
+  "target": 180,
+  "coins": 100,
+  "xp": 100,
+  "name": "SURVIVOR"
+ },
+ {
+  "id": "survive_300",
+  "pool": "regular",
+  "title": "Survive for 5 minutes",
+  "stat": "time",
+  "scope": "run",
+  "target": 300,
+  "coins": 220,
+  "xp": 200,
+  "name": "IRON NERVES"
+ },
+ {
+  "id": "kills_10",
+  "pool": "regular",
+  "title": "Destroy 10 enemies",
+  "stat": "kills",
+  "scope": "total",
+  "target": 10,
+  "coins": 60,
+  "xp": 60,
+  "name": "EXTERMINATOR"
+ },
+ {
+  "id": "kills_50",
+  "pool": "regular",
+  "title": "Destroy 50 enemies",
+  "stat": "kills",
+  "scope": "total",
+  "target": 50,
+  "coins": 200,
+  "xp": 180,
+  "name": "VIRUS HUNTER"
+ },
+ {
+  "id": "length_25",
+  "pool": "regular",
+  "title": "Reach a snake length of 25",
+  "stat": "length",
+  "scope": "run",
+  "target": 25,
+  "coins": 60,
+  "xp": 60,
+  "name": "GROWING"
+ },
+ {
+  "id": "length_50",
+  "pool": "regular",
+  "title": "Reach a snake length of 50",
+  "stat": "length",
+  "scope": "run",
+  "target": 50,
+  "coins": 200,
+  "xp": 160,
+  "name": "LEVIATHAN"
+ },
+ {
+  "id": "combo_10",
+  "pool": "regular",
+  "title": "Get a 10x combo",
+  "stat": "combo",
+  "scope": "run",
+  "target": 10,
+  "coins": 80,
+  "xp": 80,
+  "name": "COMBO RUSH"
+ },
+ {
+  "id": "combo_20",
+  "pool": "regular",
+  "title": "Get a 20x combo",
+  "stat": "combo",
+  "scope": "run",
+  "target": 20,
+  "coins": 180,
+  "xp": 150,
+  "name": "UNSTOPPABLE"
+ },
+ {
+  "id": "no_shield_90",
+  "pool": "regular",
+  "title": "Survive 90s without using Shield",
+  "stat": "no_shield_time",
+  "scope": "run",
+  "target": 90,
+  "coins": 90,
+  "xp": 90,
+  "name": "NO SAFETY NET"
+ },
+ {
+  "id": "score_2000",
+  "pool": "regular",
+  "title": "Score 2,000 in one run",
+  "stat": "score",
+  "scope": "run",
+  "target": 2000,
+  "coins": 100,
+  "xp": 100,
+  "name": "HIGH SCORER"
+ },
+ {
+  "id": "score_8000",
+  "pool": "regular",
+  "title": "Score 8,000 in one run",
+  "stat": "score",
+  "scope": "run",
+  "target": 8000,
+  "coins": 250,
+  "xp": 220,
+  "name": "ARCADE LEGEND"
+ },
+ {
+  "id": "boss_1",
+  "pool": "regular",
+  "title": "Defeat THE GIANT",
+  "stat": "bosses",
+  "scope": "total",
+  "target": 1,
+  "coins": 250,
+  "xp": 250,
+  "name": "GIANT SLAYER"
+ },
+ {
+  "id": "d_orbs_30",
+  "pool": "daily",
+  "title": "Collect 30 energy orbs",
+  "stat": "orbs",
+  "scope": "total",
+  "target": 30,
+  "coins": 25,
+  "xp": 25,
+  "name": "DAILY HARVEST"
+ },
+ {
+  "id": "d_kills_5",
+  "pool": "daily",
+  "title": "Destroy 5 enemies",
+  "stat": "kills",
+  "scope": "total",
+  "target": 5,
+  "coins": 30,
+  "xp": 30,
+  "name": "CLEAN SWEEP"
+ },
+ {
+  "id": "d_survive_120",
+  "pool": "daily",
+  "title": "Survive for 2 minutes",
+  "stat": "time",
+  "scope": "run",
+  "target": 120,
+  "coins": 35,
+  "xp": 35,
+  "name": "STAY ALIVE"
+ },
+ {
+  "id": "d_combo_6",
+  "pool": "daily",
+  "title": "Get a 6x combo",
+  "stat": "combo",
+  "scope": "run",
+  "target": 6,
+  "coins": 25,
+  "xp": 25,
+  "name": "CHAIN REACTION"
+ },
+ {
+  "id": "d_length_20",
+  "pool": "daily",
+  "title": "Reach a snake length of 20",
+  "stat": "length",
+  "scope": "run",
+  "target": 20,
+  "coins": 30,
+  "xp": 30,
+  "name": "STRETCH"
+ },
+ {
+  "id": "d_powerups_3",
+  "pool": "daily",
+  "title": "Use 3 power-ups",
+  "stat": "powerups",
+  "scope": "total",
+  "target": 3,
+  "coins": 25,
+  "xp": 25,
+  "name": "ABILITY USER"
+ },
+ {
+  "id": "d_shifts_3",
+  "pool": "daily",
+  "title": "Live through 3 SHIFTs",
+  "stat": "shifts",
+  "scope": "total",
+  "target": 3,
+  "coins": 35,
+  "xp": 35,
+  "name": "SHIFT RIDER"
+ }
+]
