@@ -9,7 +9,7 @@ var _stars: Array[Vector3] = []
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(640, 214)
+	custom_minimum_size = Vector2(640, 196)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	for i in 9:
 		_stars.append(Vector3(randf(), randf(), randf_range(0.0, TAU)))
@@ -34,8 +34,8 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	_draw_line_of_text("SNAKE", 98.0, 0, 112)
-	_draw_line_of_text("//SHIFT", 202.0, 5, 112)
+	_draw_line_of_text("SNAKE", 90.0, 0, 108)
+	_draw_line_of_text("//SHIFT", 188.0, 5, 108)
 	for star in _stars:
 		var twinkle := 0.5 + 0.5 * sin(_time * 2.5 + star.z)
 		Gfx.star(self, Vector2(star.x * size.x, star.y * size.y), 3.0 + 7.0 * twinkle, 1.5, 4, _time + star.z, Color(1, 1, 1, 0.25 + 0.6 * twinkle))

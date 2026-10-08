@@ -14,24 +14,40 @@ func build() -> void:
 	_header.add_child(_build_profile())
 
 	content.alignment = BoxContainer.ALIGNMENT_CENTER
+	content.add_theme_constant_override("separation", 12)
 	content.add_child(TitleArt.new())
-	var mascot := Mascot.new(Vector2(480, 190))
-	content.add_child(mascot)
-	UIFx.after(self, 0.9, func() -> void:
-		if is_instance_valid(mascot):
-			mascot.greet())
 
-	var play := UIKit.primary_button("PLAY", DS.SUCCESS, &"play")
+	# --- the mascot on its stage -------------------------------------------------------------
+	var stage := MascotStage.new(196.0)
+	content.add_child(stage)
+	UIFx.after(self, 0.9, func() -> void:
+		if is_instance_valid(stage.mascot):
+			stage.mascot.greet())
+
+	# --- what PLAY will start, as three friendly chips -------------------------------------------
+	var tier := Difficulty.tier_for_mode(mode)
+	var chips := HBoxContainer.new()
+	chips.alignment = BoxContainer.ALIGNMENT_CENTER
+	chips.add_theme_constant_override("separation", DS.SPACE_SM)
+	content.add_child(chips)
+	for chip: Chip in [Chip.new(str(mode["name"]), DS.PRIMARY, &"play"), Chip.new(str(world_def["name"]), DS.PRIMARY, &"modes"), Chip.new(Difficulty.NAMES[tier], DS.PRIMARY, [&"face_easy", &"face_normal", &"face_hard"][tier])]:
+		chip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		chip.font_size = 18
+		chips.add_child(chip)
+
+	var play := UIKit.primary_button("PLAY", DS.PRIMARY, &"play")
+	play.custom_minimum_size = Vector2(0, 100)
 	play.pressed.connect(func() -> void: navigate.emit(&"play", {"mode": str(mode["id"])}))
 	content.add_child(play)
-	var level_text := "" if str(mode["id"]) == "daily" else "  -  %s" % Difficulty.NAMES[Difficulty.current_tier()]
-	var subtitle := UIKit.label("%s  -  %s%s" % [mode["name"], world_def["name"], level_text], DS.FONT_SMALL, DS.MUTED)
-	content.add_child(subtitle)
 
+	# --- daily reward / streak banner ----------------------------------------------------------
+	content.add_child(_build_daily_banner())
+
+	# --- six compact tiles, three per row ----------------------------------------------------------
 	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", DS.SPACE_MD)
-	grid.add_theme_constant_override("v_separation", DS.SPACE_MD)
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", DS.SPACE_SM)
+	grid.add_theme_constant_override("v_separation", DS.SPACE_SM)
 	content.add_child(grid)
 	grid.add_child(_tile("MODES", &"modes", DS.PRIMARY, &"modes"))
 	grid.add_child(_tile("SNAKES", &"snakes", DS.GOLD, &"snakes"))
@@ -43,49 +59,85 @@ func build() -> void:
 	var store := _tile("STORE", &"store", DS.GOLD, &"coin")
 	if StoreManager.has_free_stuff():
 		var free_badge := Chip.new("FREE", DS.PRIMARY)
-		free_badge.font_size = 18
+		free_badge.font_size = 16
 		free_badge.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-		free_badge.offset_left = -92
-		free_badge.offset_right = -8
-		free_badge.offset_top = 8
-		free_badge.offset_bottom = 50
+		free_badge.offset_left = -78
+		free_badge.offset_right = -6
+		free_badge.offset_top = 6
+		free_badge.offset_bottom = 42
 		store.add_child(free_badge)
 	grid.add_child(store)
 
-	var bottom := HBoxContainer.new()
-	bottom.add_theme_constant_override("separation", DS.SPACE_MD)
-	content.add_child(bottom)
-	var settings := UIKit.button("SETTINGS", DS.MUTED, Vector2(0, DS.BUTTON_SMALL + 8), 22, &"settings")
-	settings.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	settings.pressed.connect(func() -> void: navigate.emit(&"settings", {}))
-	bottom.add_child(settings)
-	if OS.has_feature("pc"):
-		var quit := UIKit.button("", DS.DANGER, Vector2(DS.BUTTON_SMALL + 8, DS.BUTTON_SMALL + 8), 20)
-		UIKit.center_icon(quit, &"power", DS.INK, 36.0)
-		quit.pressed.connect(func() -> void:
-			Save.save_game()
-			get_tree().quit())
-		bottom.add_child(quit)
-
+	# --- footer: best score, and quit on PC ---------------------------------------------------------
 	var best := Save.high_score(str(mode["id"]))
 	var footer_row := HBoxContainer.new()
 	footer_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	footer_row.add_theme_constant_override("separation", DS.SPACE_MD)
 	footer.add_child(footer_row)
-	footer_row.add_child(UIKit.label("BEST  %s" % Config.format_number(best), DS.FONT_SMALL, DS.MUTED))
-	var streak := int(StreakManager.status()["current"])
-	if streak > 0:
-		footer_row.add_child(Chip.new("%d DAY STREAK" % streak, DS.GOLD, &"flame"))
+	footer_row.add_child(Chip.new("BEST  %s" % Config.format_number(best), DS.GOLD, &"trophy"))
+	if OS.has_feature("pc"):
+		var quit := UIKit.button("", DS.DANGER, Vector2(DS.BUTTON_SMALL - 8, DS.BUTTON_SMALL - 8), 20)
+		UIKit.center_icon(quit, &"power", DS.INK, 30.0)
+		quit.pressed.connect(func() -> void:
+			Save.save_game()
+			get_tree().quit())
+		footer_row.add_child(quit)
+
 	if StreakManager.claimable() and not StreakManager.popup_shown:
 		StreakManager.popup_shown = true
 		UIFx.after(self, 1.1, func() -> void: DailyRewardPanel.open(self))
 	play.grab_focus.call_deferred()
 
 
+## Tappable card: "DAILY REWARD ready" (pulses) or the current streak and what tomorrow pays.
+func _build_daily_banner() -> Control:
+	var info := StreakManager.status()
+	var ready := bool(info["claimable"])
+	var card := UIKit.card(DS.GOLD, Vector2(0, 84))
+	card.pressed.connect(func() -> void: DailyRewardPanel.open(self))
+	var row := HBoxContainer.new()
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	row.offset_left = 16
+	row.offset_right = -16
+	row.add_theme_constant_override("separation", DS.SPACE_MD)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(row)
+	var badge := PanelContainer.new()
+	var disc := StyleBoxFlat.new()
+	disc.bg_color = Color(DS.GOLD, 0.2)
+	disc.set_corner_radius_all(30)
+	badge.add_theme_stylebox_override("panel", disc)
+	badge.custom_minimum_size = Vector2(60, 60)
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var badge_center := CenterContainer.new()
+	badge_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.add_child(badge_center)
+	badge_center.add_child(IconRect.new(&"flame" if int(info["current"]) > 0 else &"star", DS.GOLD, 36.0))
+	row.add_child(badge)
+	var texts := VBoxContainer.new()
+	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	texts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	texts.add_theme_constant_override("separation", 0)
+	texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(texts)
+	var streak := int(info["current"])
+	var title := "DAILY REWARD READY!" if ready else ("%d DAY STREAK" % streak if streak > 0 else "DAILY REWARD")
+	var sub := "Tap to claim +%d coins" % int(info["amount"]) if ready else "Come back tomorrow for +%d coins" % StreakManager.REWARDS[streak % StreakManager.REWARDS.size()]
+	texts.add_child(UIKit.title(title, DS.FONT_BODY - 2, DS.GOLD, HORIZONTAL_ALIGNMENT_LEFT))
+	texts.add_child(UIKit.label(sub, DS.FONT_SMALL, DS.TEXT, HORIZONTAL_ALIGNMENT_LEFT))
+	var arrow := IconRect.new(&"chevron", DS.GOLD, 34.0)
+	arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(arrow)
+	if ready:
+		UIFx.pulse(card, 0.9, 1.4)
+	return card
+
+
 func _build_profile() -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", DS.SPACE_MD)
-	var badge := LevelBadge.new(92.0)
+	var badge := LevelBadge.new(84.0)
 	badge.level = int(Save.profile["level"])
 	badge.progress = Progression.level_progress()
 	row.add_child(badge)
@@ -96,17 +148,23 @@ func _build_profile() -> Control:
 	row.add_child(info)
 	info.add_child(UIKit.label("PILOT LEVEL %d" % badge.level, DS.FONT_SMALL + 2, DS.TEXT, HORIZONTAL_ALIGNMENT_LEFT, true))
 	var need := Progression.xp_for_level(badge.level)
-	var xp_bar := NeonBar.new(DS.SECONDARY, 14.0)
+	var xp_bar := NeonBar.new(DS.PRIMARY, 14.0)
 	xp_bar.value = badge.progress
 	info.add_child(xp_bar)
 	info.add_child(UIKit.label("%d / %d XP" % [int(Save.profile["xp"]), need], DS.FONT_TINY + 2, DS.MUTED, HORIZONTAL_ALIGNMENT_LEFT))
 	var coins := Chip.new(Config.format_number(int(Save.profile["coins"])), DS.GOLD, &"coin")
 	coins.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(coins)
+	var gear := UIKit.button("", DS.MUTED, Vector2(66, 66), 20)
+	gear.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	gear.focus_mode = Control.FOCUS_NONE
+	UIKit.center_icon(gear, &"settings", DS.TEXT, 36.0)
+	gear.pressed.connect(func() -> void: navigate.emit(&"settings", {}))
+	row.add_child(gear)
 	return row
 
 
 func _tile(text: String, target: StringName, color: Color, icon: StringName) -> MenuTile:
-	var tile := MenuTile.new(text, icon, color)
+	var tile := MenuTile.new(text, icon, color, 138.0)
 	tile.pressed.connect(func() -> void: navigate.emit(target, {}))
 	return tile

@@ -13,6 +13,9 @@ static func draw(canvas: CanvasItem, icon: StringName, center: Vector2, size: fl
 		&"pause":
 			for side in [-1.0, 1.0]:
 				canvas.draw_rect(Rect2(center + Vector2(r * 0.42 * side - r * 0.18, -r * 0.7), Vector2(r * 0.36, r * 1.4)), color)
+		&"chevron":
+			canvas.draw_polyline(PackedVector2Array([
+				center + Vector2(-r * 0.35, -r * 0.7), center + Vector2(r * 0.4, 0), center + Vector2(-r * 0.35, r * 0.7)]), color, w * 1.3, true)
 		&"back":
 			canvas.draw_polyline(PackedVector2Array([
 				center + Vector2(r * 0.35, -r * 0.7), center + Vector2(-r * 0.4, 0), center + Vector2(r * 0.35, r * 0.7)]), color, w * 1.3, true)
