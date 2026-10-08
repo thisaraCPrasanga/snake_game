@@ -1,10 +1,9 @@
 class_name StoreManager
 extends RefCounted
-## Free-coin sources: a rewarded ad (limits live in data/ads.json, enforced by AdManager) and a daily gift.
+## Free-coin sources: a rewarded ad (limits live in data/ads.json, enforced by AdManager) and the daily streak reward.
 ## No real-money purchases exist in this game.
 
 const PLACEMENT := &"store_coins"
-const GIFT_COINS := 40
 
 
 static func ad_coins() -> int:
@@ -46,21 +45,9 @@ static func grant_ad_reward() -> int:
 	return coins
 
 
-static func _gift_state() -> Dictionary:
-	return Save.data["store"]
-
-
+## The daily gift is the streak reward (see StreakManager).
 static func gift_available() -> bool:
-	return _gift_state()["gift_date"] != Time.get_date_string_from_system()
-
-
-static func claim_gift() -> int:
-	if not gift_available():
-		return 0
-	_gift_state()["gift_date"] = Time.get_date_string_from_system()
-	Save.add_coins(GIFT_COINS)
-	Save.save_game()
-	return GIFT_COINS
+	return StreakManager.claimable()
 
 
 ## True when something free is waiting in the store (drives the FREE badge).

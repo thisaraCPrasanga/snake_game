@@ -34,43 +34,51 @@ func build() -> void:
 	grid.add_theme_constant_override("v_separation", DS.SPACE_MD)
 	content.add_child(grid)
 	grid.add_child(_tile("MODES", &"modes", DS.PRIMARY, &"modes"))
-	grid.add_child(_tile("SNAKES", &"snakes", DS.WARNING, &"snakes"))
-	var missions := _tile("MISSIONS", &"missions", DS.ORANGE_ACCENT, &"missions")
+	grid.add_child(_tile("SNAKES", &"snakes", DS.GOLD, &"snakes"))
+	grid.add_child(_tile("SKILLS", &"skills", DS.ACCENT, &"bolt"))
+	var missions := _tile("MISSIONS", &"missions", DS.PRIMARY, &"missions")
 	missions.set_badge(MissionManager.claimable_count())
 	grid.add_child(missions)
 	grid.add_child(_tile("COLLECTION", &"collection", DS.ACCENT, &"collection"))
-
-	var bottom := HBoxContainer.new()
-	bottom.add_theme_constant_override("separation", DS.SPACE_MD)
-	content.add_child(bottom)
-	var store := UIKit.button("STORE", DS.GOLD, Vector2(0, DS.BUTTON_SMALL + 8), 24, &"coin")
-	store.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	store.pressed.connect(func() -> void: navigate.emit(&"store", {}))
-	bottom.add_child(store)
+	var store := _tile("STORE", &"store", DS.GOLD, &"coin")
 	if StoreManager.has_free_stuff():
-		var free_badge := Chip.new("FREE", DS.SUCCESS)
+		var free_badge := Chip.new("FREE", DS.PRIMARY)
 		free_badge.font_size = 18
 		free_badge.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 		free_badge.offset_left = -92
 		free_badge.offset_right = -8
-		free_badge.offset_top = -12
-		free_badge.offset_bottom = 30
+		free_badge.offset_top = 8
+		free_badge.offset_bottom = 50
 		store.add_child(free_badge)
-		UIFx.sway(free_badge, 4.0, 0.9)
+	grid.add_child(store)
+
+	var bottom := HBoxContainer.new()
+	bottom.add_theme_constant_override("separation", DS.SPACE_MD)
+	content.add_child(bottom)
 	var settings := UIKit.button("SETTINGS", DS.MUTED, Vector2(0, DS.BUTTON_SMALL + 8), 22, &"settings")
 	settings.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	settings.pressed.connect(func() -> void: navigate.emit(&"settings", {}))
 	bottom.add_child(settings)
 	if OS.has_feature("pc"):
 		var quit := UIKit.button("", DS.DANGER, Vector2(DS.BUTTON_SMALL + 8, DS.BUTTON_SMALL + 8), 20)
-		UIKit.center_icon(quit, &"power", DS.TEXT, 36.0)
+		UIKit.center_icon(quit, &"power", DS.INK, 36.0)
 		quit.pressed.connect(func() -> void:
 			Save.save_game()
 			get_tree().quit())
 		bottom.add_child(quit)
 
 	var best := Save.high_score(str(mode["id"]))
-	footer.add_child(UIKit.label("BEST  %s" % Config.format_number(best), DS.FONT_SMALL, DS.MUTED))
+	var footer_row := HBoxContainer.new()
+	footer_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	footer_row.add_theme_constant_override("separation", DS.SPACE_MD)
+	footer.add_child(footer_row)
+	footer_row.add_child(UIKit.label("BEST  %s" % Config.format_number(best), DS.FONT_SMALL, DS.MUTED))
+	var streak := int(StreakManager.status()["current"])
+	if streak > 0:
+		footer_row.add_child(Chip.new("%d DAY STREAK" % streak, DS.GOLD, &"flame"))
+	if StreakManager.claimable() and not StreakManager.popup_shown:
+		StreakManager.popup_shown = true
+		UIFx.after(self, 1.1, func() -> void: DailyRewardPanel.open(self))
 	play.grab_focus.call_deferred()
 
 

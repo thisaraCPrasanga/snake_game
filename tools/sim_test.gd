@@ -17,7 +17,8 @@ func _ready() -> void:
 		_run_mode(mode_id, 240.0, "basic")
 	for snake_id in ["speed", "ghost", "fire", "time"]:
 		_run_mode("survival", 120.0, snake_id)
-	_test_store()
+	_test_streak_and_levels()
+	_test_skill_mastery()
 	_test_maps()
 	_test_boss_on_maps()
 	_test_lives()
@@ -137,16 +138,110 @@ func _test_difficulty_levels() -> void:
 	Save.settings["difficulty"] = 1
 
 
-func _test_store() -> void:
-	var state: Dictionary = Save.data["store"]
-	state["gift_date"] = ""
+func _test_streak_and_levels() -> void:
+	Save.data["streak"] = {"last_date": "", "count": 0, "best": 0}
+	var coins0 := int(Save.profile["coins"])
+	var info := StreakManager.status("2030-01-01")
+	_check(info["claimable"] and info["slot"] == 0 and info["amount"] == 20 and info["current"] == 0, "fresh streak: day 1 pays 20")
+	_check(StreakManager.claim("2030-01-01") == 20 and int(Save.profile["coins"]) == coins0 + 20, "day 1 claimed and coins credited")
+	_check(not StreakManager.claimable("2030-01-01") and StreakManager.claim("2030-01-01") == 0, "cannot claim twice on the same day")
+	_check(StreakManager.status("2030-01-01")["current"] == 1 and StreakManager.status("2030-01-01")["claimed_through"] == 0, "claimed day is marked")
+	info = StreakManager.status("2030-01-02")
+	_check(info["claimable"] and info["next_streak"] == 2 and info["amount"] == 30 and not info["broken"], "next day continues the streak (30)")
+	_check(StreakManager.claim("2030-01-02") == 30, "day 2 pays 30")
+	info = StreakManager.status("2030-01-05")
+	_check(info["claimable"] and info["broken"] and info["amount"] == 20 and info["current"] == 0, "missing days restarts the streak")
+	_check(StreakManager.claim("2030-01-05") == 20 and int(Save.data["streak"]["count"]) == 1, "restart pays day 1 again")
+	var paid: Array[int] = []
+	for day in range(6, 12):
+		paid.append(StreakManager.claim("2030-01-%02d" % day))
+	_check(paid == [30, 40, 60, 80, 100, 200], "days 2-7 grow: %s" % [paid])
+	_check(int(Save.data["streak"]["count"]) == 7 and int(Save.data["streak"]["best"]) == 7, "7 day streak recorded")
+	info = StreakManager.status("2030-01-12")
+	_check(info["next_streak"] == 8 and info["slot"] == 0 and info["amount"] == 20 and info["claimed_through"] == -1, "day 8 starts a new cycle but keeps counting")
+	_check(not StreakManager.claimable("2029-12-31"), "setting the clock back does not allow a claim")
+	_check(StoreManager.gift_available() == StreakManager.claimable(), "store gift follows the streak")
+
+	var unlocks := Progression.unlocks_between(1, 3)
+	var names: Array[String] = []
+	for unlock: Dictionary in unlocks:
+		names.append(str(unlock["name"]))
+	_check(names.size() >= 2, "level 2-3 unlock a snake and a world (%s)" % [names])
+	_check(Progression.unlocks_between(3, 3).is_empty(), "no unlocks without a level change")
+	_check(LevelUpPanel.bonus_coins(3, 5) == 25 * 4 + 25 * 5, "level bonus coins add up")
+	Save.profile["xp"] = 0  # a known starting point
+	var level_before := int(Save.profile["level"])
 	var coins_before := int(Save.profile["coins"])
-	_check(StoreManager.gift_available(), "daily gift available on a new day")
-	_check(StoreManager.claim_gift() == StoreManager.GIFT_COINS and not StoreManager.gift_available(), "gift paid once")
-	_check(StoreManager.claim_gift() == 0, "gift cannot be claimed twice")
-	_check(int(Save.profile["coins"]) == coins_before + StoreManager.GIFT_COINS, "gift coins credited")
-	state["gift_date"] = "2000-01-01"
-	_check(StoreManager.gift_available(), "gift resets on a new day")
+	var gained := Progression.add_xp(Progression.xp_for_level(level_before) + 1)
+	_check(gained == 1 and int(Save.profile["level"]) == level_before + 1 and int(Save.profile["coins"]) == coins_before + 25 * (level_before + 1), "add_xp levels up and pays the bonus")
+
+
+func _set_points(id: StringName, value: int) -> void:
+	Save.data["skills"]["points"][str(id)] = value
+
+
+func _test_skill_mastery() -> void:
+	Save.data["skills"] = {"points": {}}
+	SkillMastery.enabled = true
+	var expected := {0: 1, 7: 1, 8: 2, 23: 2, 24: 3, 55: 3, 56: 4, 109: 4, 110: 5, 500: 5}
+	var levels_ok := true
+	for points: int in expected:
+		_set_points(&"ghost", points)
+		levels_ok = levels_ok and SkillMastery.level(&"ghost") == int(expected[points])
+	_check(levels_ok, "mastery thresholds: 8 / 24 / 56 / 110 points -> levels 2-5")
+
+	_set_points(&"ghost", 0)
+	var ghost1 := PowerUpRegistry.create(&"ghost")
+	_set_points(&"ghost", 110)
+	var ghost5 := PowerUpRegistry.create(&"ghost")
+	_check(is_equal_approx(ghost1.duration, 5.0) and is_equal_approx(ghost5.duration, 9.0), "GHOST lasts 5 s at level 1 and 9 s at MASTER")
+	_set_points(&"dash", 110)
+	_check(is_equal_approx(PowerUpRegistry.create(&"dash").duration, 6.4) and is_equal_approx(SkillMastery.dash_speed(5), 1.76), "DASH: longer and faster at MASTER")
+	_set_points(&"freeze", 110)
+	var freeze := PowerUpRegistry.create(&"freeze") as FreezePower
+	var world := _new_world("survival", "basic")
+	freeze.apply_modifiers(world)
+	_check(is_equal_approx(freeze.duration, 10.0) and world.enemy_time_scale < 0.2, "FREEZE: 10 s and slower enemies at MASTER (%.2f)" % world.enemy_time_scale)
+	_check([SkillMastery.blast_radius(&"bomb", 1), SkillMastery.blast_radius(&"bomb", 3), SkillMastery.blast_radius(&"bomb", 5)] == [5, 6, 7], "BOMB radius 5 / 6 / 7")
+	_check([SkillMastery.blast_radius(&"flame", 1), SkillMastery.blast_radius(&"flame", 5)] == [4, 6], "FLAME radius 4 -> 6")
+	_check([SkillMastery.teleport_distance(1), SkillMastery.teleport_distance(3), SkillMastery.teleport_distance(5)] == [6, 7, 8] and SkillMastery.teleport_grace(4) > 0.0, "TELEPORT jumps further and lands safe")
+
+	# SHIELD: one hit normally, two at MASTER, and a longer grace period
+	_set_points(&"shield", 0)
+	world.abilities.grant_active(&"shield")
+	_check(world.abilities.consume_shield() and not world.abilities.consume_shield(), "SHIELD blocks one hit at level 1")
+	world.abilities.clear_active()
+	_set_points(&"shield", 110)
+	world.abilities.grant_active(&"shield")
+	var first := world.abilities.consume_shield()
+	var still_up := world.abilities.active_power(&"shield") != null
+	var second := world.abilities.consume_shield()
+	_check(first and still_up and second and not world.abilities.consume_shield(), "SHIELD blocks two hits at MASTER")
+	_check(SkillMastery.shield_grace(5) > SkillMastery.shield_grace(1), "SHIELD grace grows with mastery")
+	world.dispose()
+
+	# practising: uses become points, level-ups are reported, training costs coins
+	Save.data["skills"] = {"points": {}}
+	var ups := SkillMastery.award({"bomb": 8, "dash": 3})
+	_check(ups.size() == 1 and ups[0]["id"] == &"bomb" and ups[0]["level"] == 2 and SkillMastery.points(&"dash") == 3, "practice raises mastery and reports level-ups")
+	Save.profile["coins"] = 500
+	var cost := SkillMastery.train_cost(&"dash")
+	var trained := SkillMastery.train(&"dash")
+	_check(bool(trained["ok"]) and int(Save.profile["coins"]) == 500 - cost and SkillMastery.points(&"dash") == 3 + SkillMastery.TRAIN_POINTS, "training costs coins and adds points (%d)" % cost)
+	Save.profile["coins"] = 0
+	_check(not bool(SkillMastery.train(&"dash")["ok"]), "training needs enough coins")
+	_set_points(&"dash", 110)
+	_check(SkillMastery.train_cost(&"dash") == -1, "a MASTER skill cannot be trained further")
+
+	# fairness: Daily Challenge and Portal ignore mastery, normal modes use it
+	_set_points(&"ghost", 110)
+	var daily := _new_world("daily", "basic")
+	_check(not SkillMastery.enabled and SkillMastery.level(&"ghost") == 1, "Daily Challenge ignores mastery")
+	daily.dispose()
+	var normal := _new_world("survival", "basic")
+	_check(SkillMastery.enabled and SkillMastery.level(&"ghost") == 5, "normal modes use mastery")
+	normal.dispose()
+	Save.data["skills"] = {"points": {}}
 
 
 func _test_maps() -> void:

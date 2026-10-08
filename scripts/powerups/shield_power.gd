@@ -1,6 +1,9 @@
 class_name ShieldPower
 extends PowerUp
 
+## Hits left before the shield breaks (2 at MASTER level).
+var charges := 1
+
 
 func can_activate(world: GameWorld) -> bool:
 	return not world.shield_up
@@ -8,6 +11,7 @@ func can_activate(world: GameWorld) -> bool:
 
 func activate(world: GameWorld) -> void:
 	super.activate(world)
+	charges = SkillMastery.shield_charges(mastery)
 	world.stats.shield_used = true
 	world.sfx_requested.emit(&"powerup")
 
@@ -17,4 +21,6 @@ func apply_modifiers(world: GameWorld) -> void:
 
 
 func consume() -> void:
-	remaining = 0.0
+	charges -= 1
+	if charges <= 0:
+		remaining = 0.0

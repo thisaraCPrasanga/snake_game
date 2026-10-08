@@ -79,6 +79,7 @@ func _create_screen(target: StringName) -> ScreenBase:
 	match target:
 		&"modes": return ModesScreen.new()
 		&"snakes": return SnakesScreen.new()
+		&"skills": return SkillsScreen.new()
 		&"collection": return CollectionScreen.new()
 		&"missions": return MissionsScreen.new()
 		&"settings": return SettingsScreen.new()

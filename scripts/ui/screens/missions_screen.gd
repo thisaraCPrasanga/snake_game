@@ -114,8 +114,11 @@ func _make_card(entry: Dictionary) -> Control:
 		if done:
 			UIFx.pulse(claim, 0.8, 1.2)
 		claim.pressed.connect(func() -> void:
+			var level_before := int(Save.profile["level"])
 			var paid := MissionManager.claim(str(def["id"]))
 			if not paid.is_empty():
+				if int(paid.get("levels", 0)) > 0:
+					LevelUpPanel.play(self, level_before, int(Save.profile["level"]))
 				Audio.play(&"victory")
 				_toast.text = "+%d COINS   +%d XP" % [paid["coins"], paid["xp"]]
 				_toast.visible = true

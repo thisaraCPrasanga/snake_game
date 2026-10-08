@@ -26,6 +26,20 @@ static func add_xp(amount: int) -> int:
 	return gained
 
 
+## Worlds and snakes whose level requirement was crossed going from `old_level` to `new_level`.
+static func unlocks_between(old_level: int, new_level: int) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for world: Dictionary in GameData.table("worlds"):
+		var level := int(world.get("level", 1))
+		if not bool(world.get("hidden", false)) and level > old_level and level <= new_level:
+			result.append({"kind": "NEW WORLD", "name": str(world["name"])})
+	for snake: Dictionary in GameData.table("snakes"):
+		var level := int(snake.get("level", 1))
+		if level > old_level and level <= new_level:
+			result.append({"kind": "NEW SNAKE", "name": str(snake["name"])})
+	return result
+
+
 ## Fills stats.coins and stats.xp from how the run went.
 static func compute_rewards(stats: RunStats) -> void:
 	if stats.mode_id == "portal":
@@ -81,5 +95,6 @@ static func apply_run(stats: RunStats) -> void:
 	totals["best_time"] = maxf(float(totals["best_time"]), stats.time)
 
 	stats.dna_gained = DnaManager.note_run(stats)
+	stats.skill_levelups = SkillMastery.award(stats.skill_uses)
 	MissionManager.submit_run(stats)
 	Save.request_save()

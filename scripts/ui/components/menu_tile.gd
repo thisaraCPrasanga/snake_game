@@ -6,7 +6,7 @@ var _badge: Chip
 var _icon: IconRect
 
 
-func _init(label_text: String = "", icon_name: StringName = &"", color: Color = DS.PRIMARY, min_height: float = 156.0) -> void:
+func _init(label_text: String = "", icon_name: StringName = &"", color: Color = DS.PRIMARY, min_height: float = 132.0) -> void:
 	custom_minimum_size = Vector2(0, min_height)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_theme_stylebox_override("normal", Skins.box(color, Skins.Kind.GLASS, DS.RADIUS_LG))
@@ -22,15 +22,15 @@ func _init(label_text: String = "", icon_name: StringName = &"", color: Color = 
 	var badge := PanelContainer.new()
 	var disc := StyleBoxFlat.new()
 	disc.bg_color = Color(color, 0.18)
-	disc.set_corner_radius_all(48)
+	disc.set_corner_radius_all(40)
 	badge.add_theme_stylebox_override("panel", disc)
-	badge.custom_minimum_size = Vector2(96, 96)
+	badge.custom_minimum_size = Vector2(80, 80)
 	badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var badge_center := CenterContainer.new()
 	badge_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	badge.add_child(badge_center)
-	_icon = IconRect.new(icon_name, color, 58.0)
+	_icon = IconRect.new(icon_name, color, 50.0)
 	badge_center.add_child(_icon)
 	box.add_child(badge)
 	box.add_child(UIKit.label(label_text, 28, DS.TEXT, HORIZONTAL_ALIGNMENT_CENTER, true))

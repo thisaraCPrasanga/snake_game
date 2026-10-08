@@ -67,6 +67,8 @@ func present(stats: RunStats, mode_name: String, world_name: String, best_before
 		sections.append(_best_row(stats, best_before))
 	sections.append(_stat_grid(stats))
 	sections.append(_rewards(stats, level_before, progress_before))
+	if not stats.skill_levelups.is_empty():
+		sections.append(_skill_strip(stats))
 	if stats.coins + stats.xp >= 20 and stats.mode_id != "portal" and Ads.is_supported():
 		sections.append(_double_strip(stats))
 	if portal_offer:
@@ -102,6 +104,8 @@ func present(stats: RunStats, mode_name: String, world_name: String, best_before
 	UIFx.count_to(score_label, stats.score, 1.1)
 	UIFx.stagger.call_deferred(sections.slice(5), 0.09, 0.9)
 	retry.grab_focus.call_deferred()
+	if stats.leveled_up > 0:
+		UIFx.after(self, 1.7, func() -> void: LevelUpPanel.play(self, level_before, int(Save.profile["level"])))
 	if stats.new_best:
 		UIFx.after(self, 0.9, func() -> void:
 			BurstFx.play(self, size * Vector2(0.5, 0.36), DS.GOLD, 70)
@@ -162,6 +166,29 @@ func _stars_row(stats: RunStats, best_before: int) -> Control:
 			Audio.play(&"combo", 0.9 + 0.12 * i, -6.0)
 			BurstFx.play(self, icons[i].global_position - global_position + icons[i].size * 0.5, DS.GOLD, 12))
 	return row
+
+
+## "SKILL UP!" strip: shown when practising in this run raised a skill's mastery level.
+func _skill_strip(stats: RunStats) -> Control:
+	var panel := UIKit.inset()
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", DS.SPACE_XS)
+	panel.add_child(column)
+	column.add_child(UIKit.title("SKILL UP!", DS.FONT_BODY, DS.GOLD))
+	for up: Dictionary in stats.skill_levelups:
+		var level := int(up["level"])
+		var name := str(GameData.by_id("powerups", up["id"]).get("name", ""))
+		var line := HBoxContainer.new()
+		line.alignment = BoxContainer.ALIGNMENT_CENTER
+		line.add_theme_constant_override("separation", DS.SPACE_SM)
+		line.add_child(SkillIcon.new(up["id"], DS.GOLD, 40.0))
+		line.add_child(UIKit.title("%s  LV %d  %s" % [name, level, SkillMastery.LEVEL_NAMES[level - 1]], DS.FONT_BODY - 2, DS.TEXT))
+		column.add_child(line)
+	UIFx.after(self, 1.3, func() -> void:
+		if is_instance_valid(panel):
+			UIFx.pulse(panel, 0.9, 1.5)
+			Audio.play(&"powerup", 1.15, -4.0))
+	return panel
 
 
 func _title_row(text: String, accent: Color) -> Control:

@@ -94,9 +94,6 @@ static func claim(id: String) -> Dictionary:
 	var coins := int(def["coins"])
 	var xp := int(def["xp"])
 	Save.add_coins(coins)
-	Save.profile["xp"] = int(Save.profile["xp"]) + xp
-	while int(Save.profile["xp"]) >= Progression.xp_for_level(int(Save.profile["level"])):
-		Save.profile["xp"] = int(Save.profile["xp"]) - Progression.xp_for_level(int(Save.profile["level"]))
-		Save.profile["level"] = int(Save.profile["level"]) + 1
+	var levels := Progression.add_xp(xp)
 	Save.request_save()
-	return {"coins": coins, "xp": xp}
+	return {"coins": coins, "xp": xp, "levels": levels}

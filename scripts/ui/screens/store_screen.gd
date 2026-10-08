@@ -30,9 +30,9 @@ func build() -> void:
 	_balance = UIKit.title(Config.format_number(int(Save.profile["coins"])), 62, DS.GOLD, HORIZONTAL_ALIGNMENT_LEFT)
 	balance_box.add_child(_balance)
 
-	_gift_panel = _make_card("DAILY GIFT", "A free present every day.", &"star", DS.ACCENT)
+	_gift_panel = _make_card("DAILY REWARD", "Come back every day: the reward grows for 7 days!", &"flame", DS.ACCENT)
 	content.add_child(_gift_panel)
-	_gift_button = UIKit.primary_button("CLAIM  +%d" % StoreManager.GIFT_COINS, DS.ACCENT, &"coin")
+	_gift_button = UIKit.primary_button("CLAIM", DS.ACCENT, &"coin")
 	_gift_button.pressed.connect(_on_gift)
 	_card_box(_gift_panel).add_child(_gift_button)
 
@@ -91,9 +91,8 @@ func _process(delta: float) -> void:
 
 func _refresh() -> void:
 	var gift_ready := StoreManager.gift_available()
-	_gift_button.disabled = not gift_ready
 	_gift_button.get_child(0).visible = gift_ready
-	_gift_button.text = "CLAIM  +%d" % StoreManager.GIFT_COINS if gift_ready else "COME BACK TOMORROW"
+	_gift_button.text = "CLAIM  +%d" % int(StreakManager.status()["amount"]) if gift_ready else "SEE CALENDAR"
 	var left := StoreManager.ads_left()
 	var cooldown := StoreManager.cooldown_left()
 	_ad_progress.text = "%d of %d watched today" % [StoreManager.ads_today(), StoreManager.daily_ad_limit()]
@@ -118,9 +117,7 @@ func _refresh() -> void:
 
 
 func _on_gift() -> void:
-	var coins := StoreManager.claim_gift()
-	if coins > 0:
-		_celebrate(_gift_button, coins, DS.ACCENT)
+	DailyRewardPanel.open(self, func(coins: int) -> void: _celebrate(_gift_button, coins, DS.ACCENT))
 
 
 func _on_ad() -> void:

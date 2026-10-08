@@ -108,6 +108,7 @@ func setup(mode_def: Dictionary, snake_id: String, rng_seed: int = -1, world_id:
 	else:
 		rng.randomize()
 	stats.mode_id = str(mode["id"])
+	SkillMastery.enabled = not (stats.mode_id in ["daily", "portal"])
 	map = ArenaMap.load_map(str(world_def.get("map", "neon_city")))
 	occ = map.base_occ.duplicate()
 	_burn = str(snake_def.get("passive", "")) == "burn"
@@ -435,7 +436,7 @@ func player_hit(cause: StringName) -> bool:
 	if invuln > 0.0:
 		return true
 	if abilities.consume_shield():
-		invuln = 1.2
+		invuln = SkillMastery.shield_grace(SkillMastery.level(&"shield"))
 		shield_absorbed.emit()
 		sfx_requested.emit(&"shield_break")
 		shake_requested.emit(9.0)

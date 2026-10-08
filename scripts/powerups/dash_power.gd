@@ -9,5 +9,5 @@ func activate(world: GameWorld) -> void:
 
 
 func apply_modifiers(world: GameWorld) -> void:
-	world.speed_mult *= 1.6
+	world.speed_mult *= SkillMastery.dash_speed(mastery)
 	world.ramming = true

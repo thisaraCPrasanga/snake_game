@@ -35,6 +35,8 @@ static func defaults() -> Dictionary:
 		"selected_mode": "survival",
 		"selected_world": "neon_city",
 		"store": {"ad_date": "", "ads_today": 0, "next_ad_at": 0.0, "gift_date": ""},
+		"streak": {"last_date": "", "count": 0, "best": 0},
+		"skills": {"points": {}},
 		"ads": {"date": "", "daily": {}},
 		"dna": {"fragments": 0, "qualifying_runs": 0, "unlocked": false},
 		"portal": {"runs_since": 99},
@@ -213,3 +215,11 @@ func _sanitize(d: Dictionary) -> void:
 	d["settings"]["quality"] = clampi(int(d["settings"]["quality"]), 0, 2)
 	d["settings"]["control"] = clampi(int(d["settings"]["control"]), 0, 2)
 	d["settings"]["difficulty"] = clampi(int(d["settings"].get("difficulty", -1)), -1, 2)
+	d["streak"]["count"] = maxi(0, int(d["streak"]["count"]))
+	var clean_points := {}
+	for skill_id: Variant in d["skills"]["points"]:
+		if str(skill_id) in SkillMastery.SKILLS:
+			clean_points[str(skill_id)] = maxi(0, int(d["skills"]["points"][skill_id]))
+	d["skills"]["points"] = clean_points
+	d["streak"]["best"] = maxi(int(d["streak"]["count"]), int(d["streak"]["best"]))
+	d["streak"]["last_date"] = str(d["streak"]["last_date"])

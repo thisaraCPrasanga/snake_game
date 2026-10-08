@@ -13,6 +13,9 @@ var bosses_defeated := 0
 var shield_used := false
 var deaths := 0
 var revives := 0
+## {skill id: times used} this run, and the skills that levelled up because of it.
+var skill_uses: Dictionary = {}
+var skill_levelups: Array[Dictionary] = []
 var dna_gained := 0
 var dna_unlocked := false
 var victory := false

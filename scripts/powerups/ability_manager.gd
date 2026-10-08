@@ -119,7 +119,7 @@ func clear_active() -> void:
 
 func consume_shield() -> bool:
 	var shield := active_power(&"shield") as ShieldPower
-	if shield == null:
+	if shield == null or shield.remaining <= 0.0:
 		return false
 	shield.consume()
 	return true
@@ -136,6 +136,7 @@ func _activate(power: PowerUp) -> bool:
 		if not power.is_instant():
 			active.append(power)
 	world.stats.powerups_used += 1
+	world.stats.skill_uses[power.id] = int(world.stats.skill_uses.get(power.id, 0)) + 1
 	world.ability_used.emit(power.id)
 	slots_changed.emit()
 	return true

@@ -9,6 +9,8 @@ var color := Color.WHITE
 var duration := 0.0
 var remaining := 0.0
 var strength := 1.0
+## Mastery level (1-5) this instance was created with.
+var mastery := 1
 
 
 func setup(def: Dictionary, duration_override: float = -1.0) -> void:
@@ -17,6 +19,9 @@ func setup(def: Dictionary, duration_override: float = -1.0) -> void:
 	description = str(def.get("desc", ""))
 	color = GameData.color_of(def, "color")
 	duration = float(def.get("duration", 0.0)) if duration_override < 0.0 else duration_override
+	mastery = SkillMastery.level(id)
+	if duration > 0.0:
+		duration += SkillMastery.duration_bonus(id, mastery)
 
 
 func is_instant() -> bool:

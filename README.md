@@ -68,7 +68,11 @@ Worlds (pick one on the MODES screen, unlocked by player level): NEON CITY (road
 SPACE STATION (LV 5, airlock doors that cycle open and shut), VIRUS WORLD (LV 8, toxic pools), AI CORE (LV 12, laser sweeps).
 Each world has its own **arena shape and map** (`data/maps.json`, ASCII rows: `.` floor, `X` solid block, `#` outside): city blocks, an oval grove with trees, a ring station around two core modules, a round petri dish with blobs, and an octagonal circuit board with chips. Walls, enemies, hazards, spawns and the boss all respect the shape, and enemies path-find around obstacles. Each world also has its own theme, music, enemy mix, SHIFT weights and difficulty bonus. Daily Challenge always uses NEON CITY.
 
-**Store:** free coins from a daily gift (+40) and rewarded ads (see Rewarded ads). There are no real-money purchases.
+**Skill mastery:** every skill (DASH, SHIELD, GHOST, FREEZE, BOMB, TELEPORT, FLAME) levels up from 1 to 5 (NOVICE, SKILLED, EXPERT, PRO, MASTER) with practice: each use is a point, and 8 / 24 / 56 / 110 points reach levels 2-5. Coins can speed it up (TRAIN, +4 points). The SKILLS screen shows each skill's progress and what the next level does. Higher levels: DASH and GHOST and FREEZE last longer (and DASH is faster, FREEZE slows enemies more), BOMB and FLAME get a bigger blast, TELEPORT jumps further and lands safe, SHIELD gives a longer safe window and blocks two hits at MASTER. The Daily Challenge and the Portal ignore mastery so they stay fair. All numbers are in `SkillMastery` (`scripts/progression/skill_mastery.gd`); practice is awarded when a run ends and shown as a SKILL UP strip on the results screen.
+
+**Daily streak:** claim a reward once per day; on consecutive days it grows over a 7-day cycle (20, 30, 40, 60, 80, 100, 200 coins, then the cycle repeats and the streak keeps counting). Miss a day and it restarts at day 1. The calendar popup opens once per session from the menu when a reward is waiting, and from the Store's DAILY REWARD card (`StreakManager`, `DailyRewardPanel`). **Level-up:** reaching a new level (after a run or from claiming a mission) plays a celebration with the bonus coins and anything newly unlocked (`LevelUpPanel`, `Progression.unlocks_between`).
+
+**Store:** free coins from the daily streak reward and rewarded ads (see Rewarded ads). There are no real-money purchases.
 Cosmetics: 6 skins, 5 trails, 5 arena themes. Daily + regular missions with claimable rewards.
 
 ## UI design system
