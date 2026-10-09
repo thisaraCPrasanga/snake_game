@@ -1,40 +1,34 @@
 {
   "environment": "development",
   "global_cooldown_seconds": 60,
-  "session_limit": 20,
+  "session_limit": 0,
   "placements": {
     "save_run": {
       "per_run": 3,
-      "per_day": 15,
       "cooldown": 0,
       "global_cooldown": false
     },
     "double_reward": {
-      "per_day": 3,
       "cooldown": 0,
       "global_cooldown": false
     },
     "shift_override": {
-      "per_day": 2,
       "per_run": 1,
       "cooldown": 120,
       "global_cooldown": true,
       "min_difficulty": 2.0
     },
     "portal": {
-      "per_day": 2,
       "cooldown": 600,
       "global_cooldown": true,
       "min_runs_between": 3
     },
     "dna_fragment": {
-      "per_day": 2,
       "cooldown": 60,
       "global_cooldown": true
     },
     "store_coins": {
-      "per_day": 5,
-      "cooldown": 30,
+      "cooldown": 60,
       "global_cooldown": false
     }
   },

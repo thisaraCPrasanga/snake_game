@@ -10,8 +10,9 @@ static func ad_coins() -> int:
 	return int(AdConfig.reward("store_coins", 60))
 
 
+## 0 means no daily limit.
 static func daily_ad_limit() -> int:
-	return int(AdConfig.placement(PLACEMENT).get("per_day", 5))
+	return int(AdConfig.placement(PLACEMENT).get("per_day", 0))
 
 
 static func ads_today() -> int:

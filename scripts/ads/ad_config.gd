@@ -53,4 +53,4 @@ static func global_cooldown() -> float:
 
 
 static func session_limit() -> int:
-	return int(data().get("session_limit", 20))
+	return int(data().get("session_limit", 0))

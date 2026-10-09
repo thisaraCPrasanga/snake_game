@@ -75,7 +75,7 @@ func status(placement: StringName) -> Dictionary:
 	if not provider.is_loaded():
 		provider.load_ad()
 		return _no("No ad is ready yet. Try again in a moment.")
-	if _session_total >= AdConfig.session_limit():
+	if AdConfig.session_limit() > 0 and _session_total >= AdConfig.session_limit():
 		return _no("You've seen plenty of offers this session. Take a break!")
 	var day_limit := int(config.get("per_day", 0))
 	if day_limit > 0 and uses_today(placement) >= day_limit:

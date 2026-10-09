@@ -53,25 +53,40 @@ func _test_outcomes() -> void:
 	var coins_before := int(Save.profile["coins"])
 	var ok := await _run_ad(&"store_coins", "success")
 	_check(ok["rewards"] == 1 and ok["result"] == AdTypes.Result.SUCCESS, "SUCCESS grants the reward exactly once")
-	_check(Ads.uses_today(&"store_coins") == 1, "success counts toward the daily limit")
+	_check(Ads.uses_today(&"store_coins") == 1, "success is counted")
 	for pair: Array in [["fail", AdTypes.Result.FAILED], ["cancel", AdTypes.Result.CANCELLED], ["show_error", AdTypes.Result.SHOW_ERROR]]:
 		_reset()
 		var outcome := await _run_ad(&"store_coins", pair[0])
 		_check(outcome["rewards"] == 0 and outcome["result"] == pair[1], "%s gives NO reward and reports %s" % [pair[0], AdTypes.result_name(pair[1])])
-		_check(Ads.uses_today(&"store_coins") == 0, "%s does not use up the daily limit" % pair[0])
+		_check(Ads.uses_today(&"store_coins") == 0, "%s is not counted as a use" % pair[0])
 		_check(int(Save.profile["coins"]) == coins_before, "%s takes nothing from the player" % pair[0])
 
 
 func _test_limits() -> void:
 	_reset()
-	var limit := int(AdConfig.placement(&"double_reward")["per_day"])
-	for i in limit:
+	# No daily limits: ads can be watched as often as the player likes (cooldowns aside).
+	for placement in AdConfig.data().get("placements", {}):
+		_check(not AdConfig.placement(StringName(placement)).has("per_day"), "%s has no daily limit" % placement)
+	_check(AdConfig.session_limit() == 0, "no per-session ad cap")
+	for i in 8:
 		var outcome := await _run_ad(&"double_reward", "success")
-		_check(outcome["rewards"] == 1, "double_reward #%d allowed" % (i + 1))
-	var status := Ads.status(&"double_reward")
-	_check(not status["ok"] and "Daily limit" in str(status["reason"]), "double_reward blocked after %d per day (%s)" % [limit, status["reason"]])
-	var blocked := await _run_ad(&"double_reward", "success")
+		_check(outcome["rewards"] == 1, "double_reward #%d allowed (no daily limit)" % (i + 1))
+	# Continue after a crash: 3 per run, and every new run gets 3 again.
+	_reset()
+	for i in 3:
+		var outcome := await _run_ad(&"save_run", "success")
+		_check(outcome["rewards"] == 1, "save_run #%d allowed in this run" % (i + 1))
+	var status := Ads.status(&"save_run")
+	_check(not status["ok"] and "run" in str(status["reason"]).to_lower(), "save_run blocked after 3 in one run (%s)" % status["reason"])
+	var blocked := await _run_ad(&"save_run", "success")
 	_check(blocked["rewards"] == 0 and blocked["result"] == AdTypes.Result.NOT_AVAILABLE, "blocked offer gives nothing")
+	Ads.begin_run()
+	_check(Ads.can_offer(&"save_run"), "a new run gives 3 continues again")
+	for day in 3:
+		for i in 3:
+			var again := await _run_ad(&"save_run", "success")
+			_check(again["rewards"] == 1, "run %d continue #%d allowed (unlimited runs)" % [day + 2, i + 1])
+		Ads.begin_run()
 	_reset()
 	await _run_ad(&"shift_override", "success")
 	_check(not Ads.can_offer(&"shift_override"), "shift_override limited to once per run")

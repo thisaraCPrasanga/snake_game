@@ -45,12 +45,12 @@ Every ad is optional, started by an explicit tap, previews its reward first, and
 
 | Placement | Offered | Reward |
 |---|---|---|
-| `save_run` | Crash screen | Continue (70% length, Shield, 3s invulnerability); up to 3 per run |
-| `double_reward` | Result screen | x2 coins and XP of that run (3 per day) |
-| `shift_override` | Warning before an extreme SHIFT (CHAOS, DARKNESS) at difficulty 2+ | Cancels the SHIFT, +10% energy for 20s (1 per run, 2 per day) |
+| `save_run` | Crash screen | Continue (70% length, Shield, 3s invulnerability); up to 3 per run, fresh 3 every run |
+| `double_reward` | Result screen | x2 coins and XP of that run  |
+| `shift_override` | Warning before an extreme SHIFT (CHAOS, DARKNESS) at difficulty 2+ | Cancels the SHIFT, +10% energy for 20s (1 per run) |
 | `portal` | Result screen after a 20s+ run, every 3+ runs | 25-second PORTAL bonus dimension: coins and XP per energy orb |
 | `dna_fragment` | Collection screen | +1 DNA fragment; 10 fragments unlock the secret HELIX skin (also earned from long runs and bosses) |
-| `store_coins` | Store | +60 coins (5 per day, 30s cooldown) |
+| `store_coins` | Store | +60 coins (60s cooldown) |
 
 Architecture (`scripts/ads/`): the `Ads` autoload (`AdManager`) is the only thing game code talks to: `Ads.show(placement, parent, on_reward, on_done)`, `Ads.status(placement)`, `Ads.can_offer(placement)`. It enforces per-run / per-day limits, per-placement and global cooldowns, a session cap and "one ad at a time", and logs events through `Analytics` (counters in `Save.data["analytics"]`). It delegates to a `RewardedAdProvider`:
 

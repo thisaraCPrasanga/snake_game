@@ -46,7 +46,8 @@ func build() -> void:
 	_ad_progress = UIKit.label("", DS.FONT_SMALL, DS.MUTED, HORIZONTAL_ALIGNMENT_LEFT, true)
 	ad_row.add_child(_ad_progress)
 	_ad_dots = PageDots.new()
-	_ad_dots.count = StoreManager.daily_ad_limit()
+	_ad_dots.count = maxi(1, StoreManager.daily_ad_limit())
+	_ad_dots.visible = StoreManager.daily_ad_limit() > 0
 	_ad_dots.color = DS.SUCCESS
 	_card_box(_ad_panel).add_child(_ad_dots)
 	_ad_button = UIKit.primary_button("WATCH AD", DS.SUCCESS, &"play")
@@ -95,8 +96,11 @@ func _refresh() -> void:
 	_gift_button.text = "CLAIM  +%d" % int(StreakManager.status()["amount"]) if gift_ready else "SEE CALENDAR"
 	var left := StoreManager.ads_left()
 	var cooldown := StoreManager.cooldown_left()
-	_ad_progress.text = "%d of %d watched today" % [StoreManager.ads_today(), StoreManager.daily_ad_limit()]
-	_ad_dots.current = mini(StoreManager.ads_today(), StoreManager.daily_ad_limit() - 1)
+	if StoreManager.daily_ad_limit() > 0:
+		_ad_progress.text = "%d of %d watched today" % [StoreManager.ads_today(), StoreManager.daily_ad_limit()]
+		_ad_dots.current = mini(StoreManager.ads_today(), StoreManager.daily_ad_limit() - 1)
+	else:
+		_ad_progress.text = "Watch as many as you like"
 	if left <= 0:
 		_ad_button.text = "ALL DONE TODAY"
 		_ad_button.disabled = true
