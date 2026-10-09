@@ -3,6 +3,10 @@ extends Node
 
 const SFX_RATE := 22050
 const MUSIC_RATE := 11025
+## How much quieter the Music bus is than the SFX bus at the same slider value.
+const MUSIC_BUS_SCALE := 0.8
+## Every music track is normalised to this average level, so the menu tune is as loud as the game tunes.
+const MUSIC_TARGET_RMS_DB := -14.0
 const VOICES := 10
 
 var _sfx: Dictionary = {}
@@ -52,8 +56,13 @@ func _exit_tree() -> void:
 		WorkerThreadPool.wait_for_task_completion(_thread_task)
 
 
+## The Music bus level for a music slider value (0..1). Music sits under the effects, so it is scaled down a little.
+func music_bus_gain_db(setting: float) -> float:
+	return linear_to_db(maxf(0.0001, setting * MUSIC_BUS_SCALE))
+
+
 func apply_settings() -> void:
-	AudioServer.set_bus_volume_db(_music_bus, linear_to_db(maxf(0.0001, float(Save.settings["music"]) * 0.55)))
+	AudioServer.set_bus_volume_db(_music_bus, music_bus_gain_db(float(Save.settings["music"])))
 	AudioServer.set_bus_volume_db(_sfx_bus, linear_to_db(maxf(0.0001, float(Save.settings["sfx"]))))
 	AudioServer.set_bus_mute(_music_bus, float(Save.settings["music"]) <= 0.001)
 	AudioServer.set_bus_mute(_sfx_bus, float(Save.settings["sfx"]) <= 0.001)
@@ -255,7 +264,8 @@ func _make_track(bpm: int, root: int, chords: Array, drums: bool, heavy: bool) -
 				var bass_note: int = chord_root - 12 + (7 if (i % 8 == 6) else 0)
 				s.tone(t, step * 1.8, Synth.midi_to_freq(bass_note), Synth.midi_to_freq(bass_note), W.SQUARE if heavy else W.TRIANGLE, 0.22 if drums else 0.18, 0.004, 1.0)
 			var arp_note: int = chord_root + 12 + int(chord_tones[i % chord_tones.size()])
-			var arp_volume := 0.075 if drums else 0.06
+			# (the melody is loud on purpose: phone speakers play it well, but they hardly reproduce the deep bass)
+			var arp_volume := 0.13 if drums else 0.11
 			s.tone(t, step * (1.6 if drums else 3.0), Synth.midi_to_freq(arp_note), Synth.midi_to_freq(arp_note), W.SQUARE if drums else W.SINE, arp_volume, 0.003, 1.2)
 			if drums:
 				if i % 4 == 0:
@@ -264,4 +274,5 @@ func _make_track(bpm: int, root: int, chords: Array, drums: bool, heavy: bool) -
 					s.tone(t, 0.04, 0, 0, W.NOISE, 0.1, 0.001, 1.0)
 				if i % 8 == 4:
 					s.tone(t, 0.1, 0, 0, W.NOISE, 0.2, 0.001, 1.5)
+	s.normalize(MUSIC_TARGET_RMS_DB)
 	return s.to_wav(true)

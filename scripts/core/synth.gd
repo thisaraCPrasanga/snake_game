@@ -41,6 +41,24 @@ func tone(start: float, duration: float, f_start: float, f_end: float, wave: int
 		data[index] += sample * envelope * volume
 
 
+## Makes the sound as loud as `target_rms_db` (average level) without clipping: it raises the level, then gently
+## squashes the loudest peaks (drum hits) and repeats a few times. Used so every music track is equally loud.
+func normalize(target_rms_db: float, ceiling: float = 0.9) -> void:
+	if data.is_empty():
+		return
+	var wanted := db_to_linear(target_rms_db)
+	for _pass in 4:
+		var sum := 0.0
+		for sample in data:
+			sum += sample * sample
+		var rms := sqrt(sum / data.size())
+		if rms < 0.00001:
+			return
+		var gain := wanted / rms
+		for i in data.size():
+			data[i] = ceiling * tanh(data[i] * gain / ceiling)
+
+
 func to_wav(loop: bool = false) -> AudioStreamWAV:
 	var bytes := PackedByteArray()
 	bytes.resize(data.size() * 2)
