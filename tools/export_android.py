@@ -41,10 +41,26 @@ def main() -> int:
     parser.add_argument("--ads", choices=["development", "test", "production"])
     parser.add_argument("--x86", action="store_true")
     parser.add_argument("--consent-eea", action="store_true", help="test builds only: pretend the device is in the EEA (shows the consent form and Privacy settings)")
+    parser.add_argument("--aab", action="store_true", help="build a signed Google Play bundle (.aab) with your upload key (see tools/create_release_key.py); needs --ads")
     parser.add_argument("--godot", default=GODOT)
     parser.add_argument("--timeout", type=int, default=1200)
     args = parser.parse_args()
     output = os.path.abspath(args.output)
+    env = dict(os.environ)
+    if args.aab:
+        if not args.ads:
+            sys.exit("--aab needs --ads test|production (the repo default is the mock 'development' ads).")
+        if args.x86:
+            sys.exit("--aab is for phones: x86_64 is only for the emulator.")
+        if not output.endswith(".aab"):
+            sys.exit("With --aab the output file must end in .aab")
+        credentials_path = os.path.join(os.path.expandvars("%USERPROFILE%"), "snakeshift-release", "release_credentials.json")
+        if not os.path.exists(credentials_path):
+            sys.exit("No release key yet. Run: python tools/create_release_key.py")
+        credentials = json.load(open(credentials_path, encoding="utf-8"))
+        env["GODOT_ANDROID_KEYSTORE_RELEASE_PATH"] = credentials["keystore"]
+        env["GODOT_ANDROID_KEYSTORE_RELEASE_USER"] = credentials["alias"]
+        env["GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD"] = credentials["password"]
     presets = os.path.join(ROOT, "export_presets.cfg")
     ads_path = os.path.join(ROOT, "data", "ads.json")
     backups = {}
@@ -55,6 +71,12 @@ def main() -> int:
         text = re.sub(r"^gradle_build/use_gradle_build=.*$", "gradle_build/use_gradle_build=true", text, flags=re.M)
         if args.x86:
             text = re.sub(r"^architectures/x86_64=.*$", "architectures/x86_64=true", text, flags=re.M)
+        if args.aab:
+            # Godot reads the signing key from the environment when these preset fields are empty, so the password
+            # never lands in export_presets.cfg (which is committed to git).
+            text = re.sub(r"^gradle_build/export_format=.*$", "gradle_build/export_format=1", text, flags=re.M)
+            for field in ("keystore/release", "keystore/release_user", "keystore/release_password"):
+                text = re.sub(r"^%s=.*$" % re.escape(field), '%s=""' % field, text, flags=re.M)
         open(presets, "w", encoding="utf-8", newline="").write(text)
         if args.ads == "production":
             problems = production_problems(json.loads(backups[ads_path].decode("utf-8")))
@@ -76,7 +98,7 @@ def main() -> int:
         started = time.time()
         with open(log_path, "w", encoding="utf-8") as log:
             proc = subprocess.Popen([args.godot, "--headless", "--path", ROOT, "--export-release", "Android", output],
-                                    stdout=log, stderr=subprocess.STDOUT)
+                                    stdout=log, stderr=subprocess.STDOUT, env=env)
             done = False
             while time.time() - started < args.timeout:
                 time.sleep(3)
@@ -94,6 +116,8 @@ def main() -> int:
             print("  ", line[:200])
         if done:
             print("exported %s (%.1f MB) in %d s" % (output, os.path.getsize(output) / 1e6, time.time() - started))
+            if args.aab and args.ads != "production":
+                print("WARNING: this bundle uses the %s ads environment. It is only for checking the build, NOT for publishing." % args.ads)
             return 0
         print("EXPORT FAILED, see", log_path)
         return 1

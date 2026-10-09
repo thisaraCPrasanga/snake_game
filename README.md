@@ -172,6 +172,23 @@ The Android release preset is signed with Godot's **debug keystore** so it insta
 keystore and update `keystore/release*` in the Android preset (and use a Gradle build to produce an `.aab` for Google Play).
 Stock Godot engine libraries make the APK ~50 MB with armeabi-v7a + arm64; disabling `armeabi-v7a` roughly halves it.
 
+### Google Play bundle (.aab) and signing
+
+Google Play wants an Android App Bundle signed with your own **upload key**:
+
+```
+python tools/create_release_key.py        # once: creates %USERPROFILE%\snakeshift-release\ (key + passwords). BACK IT UP, never commit it.
+python tools/export_android.py build/android/snakeshift.aab --ads production --aab
+```
+
+* The key and its passwords live outside the repository; `export_android.py --aab` hands them to Godot through environment
+  variables, so no password is written into `export_presets.cfg`.
+* `--ads production` is refused until your own AdMob App ID, rewarded unit and banner unit are set (see Ad environments).
+  `--ads test --aab` builds a bundle only to check the pipeline; it prints a warning and must not be published.
+* Raise `version/code` in the Android export preset for every upload (Play rejects a repeated number).
+* Size: the test bundle is about 61 MB, and Google's `bundletool get-size` reports about **34 MB** downloaded on an arm64 phone.
+  The plugin's samples, sample music/fonts and iOS/C# files are excluded from the Android export (`exclude_filter`).
+
 ### Known Godot start-up bug (worked around)
 
 If the player presses Home while the engine is still starting and then returns, Godot 4.7.2 leaves a dead rendering surface (black screen, touches still make sounds). It also happens in a plain project without ads. `tools/android_patches/GodotApp.java` (copied over the Gradle template by `tools/install_android_template.py`) restarts the app in a fresh process in exactly that situation. Check it with `tools/android_early_pause_test.sh <adb-serial>`.
