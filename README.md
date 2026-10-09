@@ -172,6 +172,10 @@ The Android release preset is signed with Godot's **debug keystore** so it insta
 keystore and update `keystore/release*` in the Android preset (and use a Gradle build to produce an `.aab` for Google Play).
 Stock Godot engine libraries make the APK ~50 MB with armeabi-v7a + arm64; disabling `armeabi-v7a` roughly halves it.
 
+### Known Godot start-up bug (worked around)
+
+If the player presses Home while the engine is still starting and then returns, Godot 4.7.2 leaves a dead rendering surface (black screen, touches still make sounds). It also happens in a plain project without ads. `tools/android_patches/GodotApp.java` (copied over the Gradle template by `tools/install_android_template.py`) restarts the app in a fresh process in exactly that situation. Check it with `tools/android_early_pause_test.sh <adb-serial>`.
+
 ## Save data
 
 `user://snakeshift_save.json` (Windows: `%APPDATA%\Godot\app_userdata\SNAKE--SHIFT\`). Written atomically with a `.bak` backup;
