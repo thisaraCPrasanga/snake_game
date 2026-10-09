@@ -151,6 +151,9 @@ func save_game() -> void:
 
 
 func reset_all() -> void:
+	# Keep one copy of what is being erased (for support and recovery); the normal backup is overwritten by the next save.
+	if FileAccess.file_exists(SAVE_PATH):
+		DirAccess.copy_absolute(SAVE_PATH, SAVE_PATH + ".before_reset")
 	data = defaults()
 	save_game()
 	changed.emit()

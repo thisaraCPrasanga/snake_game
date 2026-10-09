@@ -6,7 +6,7 @@ const MUSIC_RATE := 11025
 ## How much quieter the Music bus is than the SFX bus at the same slider value.
 const MUSIC_BUS_SCALE := 0.8
 ## Every music track is normalised to this average level, so the menu tune is as loud as the game tunes.
-const MUSIC_TARGET_RMS_DB := -14.0
+const MUSIC_TARGET_RMS_DB := -18.0
 const VOICES := 10
 
 var _sfx: Dictionary = {}

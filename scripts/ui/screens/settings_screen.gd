@@ -5,7 +5,6 @@ extends ScreenBase
 const QUALITY_NAMES: Array[String] = ["LOW", "MEDIUM", "HIGH"]
 const QUALITY_HINTS: Array[String] = ["Fewest effects. Best for older phones.", "A good balance.", "All the sparkles."]
 
-var _reset_armed := false
 ## Colour of the box being built: every detail inside one box uses it.
 var _accent := DS.PRIMARY
 var _reset_button: Button
@@ -70,7 +69,8 @@ func build() -> void:
 	if Ads.is_development():
 		_build_dev_section()
 
-	_reset_button = UIKit.button("START OVER (ERASE ALL PROGRESS)", DS.DANGER, Vector2(0, DS.BUTTON_SMALL), 22, &"close")
+	# Quiet and grey on purpose: erasing everything must never feel like a normal button. It asks first (hold to confirm).
+	_reset_button = UIKit.button("START OVER...", DS.MUTED, Vector2(0, DS.BUTTON_SMALL - 8), 20)
 	_reset_button.pressed.connect(_on_reset)
 	content.add_child(UIKit.spacer(10))
 	content.add_child(_reset_button)
@@ -225,10 +225,7 @@ func _on_sfx(value: float) -> void:
 
 
 func _on_reset() -> void:
-	if not _reset_armed:
-		_reset_armed = true
-		_reset_button.text = "TAP AGAIN TO ERASE EVERYTHING"
-		return
-	Save.reset_all()
-	Audio.apply_settings()
-	navigate.emit(&"menu", {})
+	ResetConfirmPanel.open(self, func() -> void:
+		Save.reset_all()
+		Audio.apply_settings()
+		navigate.emit(&"menu", {}))
