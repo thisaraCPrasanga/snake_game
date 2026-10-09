@@ -56,6 +56,10 @@ func build() -> void:
 	var language := Segmented.new(["ENGLISH"] as Array[String], 0, _accent)
 	language.custom_minimum_size = Vector2(190, 56)
 	language.size_flags_horizontal = Control.SIZE_SHRINK_END
+	var rate := UIKit.button("RATE", DS.GOLD, Vector2(190, 56), 24, &"star")
+	rate.size_flags_horizontal = Control.SIZE_SHRINK_END
+	rate.pressed.connect(_on_rate)
+	more.add_child(_row("Rate SNAKE//SHIFT", "Enjoying it? Tell us on Google Play", &"star", rate))
 	more.add_child(_row("Language", "More languages are coming", &"globe", language))
 
 	if Ads.is_development():
@@ -194,6 +198,12 @@ func _build_dev_section() -> void:
 		if int(counts.get(event, 0)) > 0:
 			lines.append("%s: %d" % [event, int(counts[event])])
 	dev.add_child(UIKit.label("\n".join(lines) if not lines.is_empty() else "No analytics events yet.", DS.FONT_TINY + 2, DS.MUTED, HORIZONTAL_ALIGNMENT_LEFT))
+
+
+## Opens the game's Google Play page (the Play Store app on a phone). Rating is never rewarded.
+func _on_rate() -> void:
+	if OS.shell_open(Config.STORE_URL) != OK:
+		Toast.show_on(self, "Couldn't open Google Play.", DS.WARNING)
 
 
 func _on_music(value: float) -> void:

@@ -2,6 +2,11 @@ class_name Config
 extends RefCounted
 ## Shared constants and small grid helpers.
 
+## Package name (matches the Android export preset) and the Play Store page opened by "Rate us".
+## The page only exists after the game is published on Google Play.
+const PACKAGE_ID := "com.snakeshift.game"
+const STORE_URL := "https://play.google.com/store/apps/details?id=" + PACKAGE_ID
+
 const COLS := 20
 const ROWS := 26
 const CELL := 32
