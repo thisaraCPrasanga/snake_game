@@ -78,6 +78,14 @@ The AdMob **App** id is a separate setting: Project Settings > admob > general >
 `export_android.py --ads production` refuses to build while the App ID or the rewarded ad unit is still a Google test/placeholder value:
 create the app in the AdMob console, put its App ID in Project Settings and its rewarded unit id in `data/ads.json` first.
 
+### Main-menu banner
+
+One adaptive banner (Google's AdView through the same plugin) sits at the bottom of the **main menu only** (`scripts/ads/banner_ad_controller.gd`). It exists only on Android in the `test` / `production` environments; in `development` and on a PC there is no banner and no fake one. Its ad unit ids are separate from the rewarded ones (`admob.test.banner`, `admob.production.banner`), and `"banner": {"enabled": ...}` in `data/ads.json` switches it off.
+
+* It is created once and then hidden/shown, never rebuilt on each menu visit. It is hidden while a run, another screen, a rewarded ad or the background is on screen, and comes back on the menu.
+* The menu reserves the banner's height at the bottom (`ScreenBase.reserve_banner_space`), even while it loads or if it fails, so the layout never jumps and no button is covered.
+* A failed load (offline, no fill) is retried with back-off (30 s, 60 s, ... up to 5 min), never in a loop. A banner never grants anything.
+
 Limits, cooldowns and reward sizes also live in `data/ads.json`. `tools/ads_test.tscn` exercises every outcome and limit.
 
 ## UI design system

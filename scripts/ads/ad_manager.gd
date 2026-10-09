@@ -9,10 +9,14 @@ signal ad_started(placement: StringName)
 signal ad_finished(placement: StringName, result: AdTypes.Result)
 ## Short, player-facing notices ("Advertisement starting...", failures). UI shows them as toasts.
 signal notice(text: String)
+## The space reserved for the banner may have changed (screens re-compute their bottom margin).
+signal banner_layout_changed
 
 ## Development switches (also exposed in Settings while environment == "development").
 var dev := {"available": true, "load_delay": 0.0, "next_result": ""}
 var provider: RewardedAdProvider
+## Bottom banner for the main menu; null when banners are off (development, desktop, no banner unit id).
+var banner: BannerAdController = null
 
 var _busy := false
 var _run_counts: Dictionary = {}
@@ -29,6 +33,21 @@ func _ready() -> void:
 		push_warning("Ads: running a RELEASE build in the \"%s\" ad environment. Set \"environment\" to \"production\" in data/ads.json before publishing." % AdConfig.environment())
 	Analytics.sinks.append(_record_event)
 	provider.load_ad()
+	if provider is AdMobAdProvider and BannerAdController.is_enabled():
+		banner = BannerAdController.new(provider as AdMobAdProvider)
+		banner.layout_changed.connect(func() -> void: banner_layout_changed.emit())
+		add_child(banner)
+
+
+## Only the main menu wants the banner; Main calls this whenever the screen changes.
+func banner_screen_changed(is_banner_screen: bool) -> void:
+	if banner != null:
+		banner.set_screen_wants(is_banner_screen)
+
+
+## Bottom space (in `canvas` units) a screen must keep free for the banner; 0 when banners are off.
+func banner_space(canvas: CanvasItem) -> float:
+	return banner.reserved_height(canvas) if banner != null else 0.0
 
 
 ## "development": the on-screen mock ad.  "test": Google's real SDK with test ads.  "production": real ads.
@@ -123,11 +142,15 @@ func show(placement: StringName, parent: Control, on_reward: Callable, on_done: 
 			on_done.call(AdTypes.Result.NOT_AVAILABLE)
 		return
 	_busy = true
+	if banner != null:
+		banner.suppress(true) # no banner underneath a full-screen ad
 	var claim := {"consumed": false}
 	Analytics.track("rewarded_ad_started", {"placement": str(placement)})
 	ad_started.emit(placement)
 	provider.show_finished.connect(func(result: AdTypes.Result) -> void:
 		_busy = false
+		if banner != null:
+			banner.suppress(false)
 		provider.load_ad()
 		_resolve(placement, result, claim, on_reward, on_done), CONNECT_ONE_SHOT)
 	provider.show_ad(parent, placement)

@@ -10,6 +10,9 @@ extends RewardedAdProvider
 ## Contract with AdManager: show_finished is emitted exactly once per show_ad(), and SUCCESS only after the
 ## SDK's "user earned reward" callback. A closed-without-reward ad is CANCELLED.
 
+## Emitted once the AdMob SDK is initialised (the banner waits for this).
+signal sdk_ready
+
 const PLACEHOLDER := "REPLACE_WITH_YOUR_REWARDED_AD_UNIT_ID"
 ## Google's published sample id for Android rewarded ads.
 const TEST_UNIT := "ca-app-pub-3940256099942544/5224354917"
@@ -38,6 +41,10 @@ func _init(rewarded_unit_id: String = TEST_UNIT) -> void:
 
 func is_supported() -> bool:
 	return OS.has_feature("android") and unit_id != "" and unit_id != PLACEHOLDER
+
+
+func is_sdk_ready() -> bool:
+	return _initialized
 
 
 func is_loaded() -> bool:
@@ -114,6 +121,7 @@ func _start_sdk() -> void:
 		_initialized = true
 		_initializing = false
 		print("AdMob: initialised")
+		sdk_ready.emit()
 		_load()
 	MobileAds.initialize(on_init)
 	# If the SDK never answers (offline), allow another attempt later.

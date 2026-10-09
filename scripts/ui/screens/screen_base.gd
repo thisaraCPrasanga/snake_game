@@ -15,6 +15,8 @@ var mascot_context: StringName = &""
 var _bubble: PanelContainer
 var _bubble_label: Label
 var _bubble_tween: Tween
+## Screens that show the bottom banner set this in _init() so their content stays clear of it.
+var reserve_banner_space := false
 
 
 func _ready() -> void:
@@ -24,6 +26,8 @@ func _ready() -> void:
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(margin)
 	resized.connect(_update_margins)
+	if reserve_banner_space:
+		Ads.banner_layout_changed.connect(_update_margins)
 	_update_margins()
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", DS.SPACE_MD)
@@ -59,7 +63,8 @@ func _update_margins() -> void:
 	_margin.add_theme_constant_override("margin_left", int(side + inset.x))
 	_margin.add_theme_constant_override("margin_right", int(side + inset.z))
 	_margin.add_theme_constant_override("margin_top", int(DS.MARGIN + inset.y))
-	_margin.add_theme_constant_override("margin_bottom", int(24.0 + inset.w))
+	var banner_space := Ads.banner_space(self) if reserve_banner_space else 0.0
+	_margin.add_theme_constant_override("margin_bottom", int(24.0 + inset.w + banner_space))
 	if _bubble != null:
 		_bubble.offset_right = -(side + inset.z + 6.0)
 		_bubble.offset_top = DS.MARGIN + inset.y + 78.0

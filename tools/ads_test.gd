@@ -153,6 +153,13 @@ func _test_unavailable() -> void:
 	var config: Dictionary = AdConfig.data()
 	var admob_ids: Dictionary = config.get("admob", {})
 	_check(str(admob_ids.get("test", {}).get("rewarded", "")) == "ca-app-pub-3940256099942544/5224354917", "the test environment uses Google's public rewarded test unit")
+	_check(str(admob_ids.get("test", {}).get("banner", "")) == "ca-app-pub-3940256099942544/9214589741", "the test environment uses Google's public banner test unit")
+	_check(str(admob_ids.get("production", {}).get("banner", "")).begins_with("REPLACE"), "the production banner unit is an unset placeholder (never a test id)")
+	_check(not BannerAdController.is_enabled(), "no banner off Android (never a fake banner on a PC)")
+	_check(Ads.banner == null and Ads.banner_space(_host) == 0.0, "no banner object and no reserved space when banners are off")
+	Ads.banner_screen_changed(true)
+	Ads.banner_screen_changed(false)
+	_check(true, "banner calls are harmless when banners are off")
 	_check("production" in admob_ids and str(config.get("environment", "")) in ["development", "test", "production"], "ads.json has a production unit slot and a valid environment")
 
 

@@ -61,6 +61,7 @@ func _show(target: StringName, args: Dictionary) -> void:
 	if _current != null:
 		_current.queue_free()
 		_current = null
+	Ads.banner_screen_changed(target == &"menu")
 	_backdrop.visible = target != &"play"
 	_backdrop.show_snake = target == &"menu"
 	if target == &"play":

@@ -2,6 +2,10 @@ class_name MenuScreen
 extends ScreenBase
 
 
+func _init() -> void:
+	reserve_banner_space = true
+
+
 func build() -> void:
 	back_target = &""
 	var mode := GameData.by_id("modes", Save.data["selected_mode"])

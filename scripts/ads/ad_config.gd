@@ -40,6 +40,27 @@ static func rewarded_unit_id() -> String:
 	return str(group.get("rewarded", ""))
 
 
+## The banner ad unit for the current environment (separate from the rewarded unit).
+static func banner_unit_id() -> String:
+	var admob: Dictionary = data().get("admob", {})
+	var group: Dictionary = admob.get(environment(), {})
+	return str(group.get("banner", ""))
+
+
+## Banner on/off switch plus a usable unit id (a placeholder or empty id disables it).
+static func banner_enabled() -> bool:
+	var unit := banner_unit_id()
+	return bool(data().get("banner", {}).get("enabled", false)) and unit != "" and not unit.begins_with("REPLACE")
+
+
+static func banner_retry_seconds() -> float:
+	return float(data().get("banner", {}).get("retry_seconds", 30.0))
+
+
+static func banner_max_retry_seconds() -> float:
+	return float(data().get("banner", {}).get("max_retry_seconds", 300.0))
+
+
 static func placement(id: StringName) -> Dictionary:
 	return data()["placements"].get(str(id), {})
 

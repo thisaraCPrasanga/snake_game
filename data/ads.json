@@ -48,10 +48,17 @@
   },
   "admob": {
     "test": {
-      "rewarded": "ca-app-pub-3940256099942544/5224354917"
+      "rewarded": "ca-app-pub-3940256099942544/5224354917",
+      "banner": "ca-app-pub-3940256099942544/9214589741"
     },
     "production": {
-      "rewarded": "REPLACE_WITH_YOUR_REWARDED_AD_UNIT_ID"
+      "rewarded": "REPLACE_WITH_YOUR_REWARDED_AD_UNIT_ID",
+      "banner": "REPLACE_WITH_YOUR_BANNER_AD_UNIT_ID"
     }
+  },
+  "banner": {
+    "enabled": true,
+    "retry_seconds": 30,
+    "max_retry_seconds": 300
   }
 }

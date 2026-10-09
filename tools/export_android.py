@@ -23,6 +23,9 @@ def production_problems(ads: dict) -> list:
     unit = str(ads.get("admob", {}).get("production", {}).get("rewarded", ""))
     if not unit or "REPLACE" in unit or unit.startswith("ca-app-pub-3940256099942544"):
         problems.append('data/ads.json admob.production.rewarded is not set to your own rewarded ad unit id')
+    banner = str(ads.get("admob", {}).get("production", {}).get("banner", ""))
+    if ads.get("banner", {}).get("enabled") and (not banner or "REPLACE" in banner or banner.startswith("ca-app-pub-3940256099942544")):
+        problems.append('data/ads.json admob.production.banner is not set to your own banner ad unit id (or turn "banner.enabled" off)')
     project = open(os.path.join(ROOT, "project.godot"), encoding="utf-8").read()
     match = re.search(r'^admob/general/android/app_id\s*=\s*"([^"]*)"', project, flags=re.M)
     app_id = match.group(1) if match else TEST_APP_ID
