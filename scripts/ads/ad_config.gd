@@ -53,6 +53,11 @@ static func banner_enabled() -> bool:
 	return bool(data().get("banner", {}).get("enabled", false)) and unit != "" and not unit.begins_with("REPLACE")
 
 
+## Test environment only: "eea" makes Google treat the device as being in the EEA (to try the consent screens).
+static func consent_debug_geography() -> String:
+	return str(data().get("consent_debug_geography", ""))
+
+
 static func banner_retry_seconds() -> float:
 	return float(data().get("banner", {}).get("retry_seconds", 30.0))
 

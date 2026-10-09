@@ -39,6 +39,16 @@ func _ready() -> void:
 		add_child(banner)
 
 
+## Whether Settings should show a "Privacy settings" button (required in the EEA/UK for personalised ads).
+func privacy_options_available() -> bool:
+	return provider is AdMobAdProvider and (provider as AdMobAdProvider).privacy_options_required()
+
+
+func show_privacy_options() -> void:
+	if provider is AdMobAdProvider:
+		(provider as AdMobAdProvider).show_privacy_options()
+
+
 ## Only the main menu wants the banner; Main calls this whenever the screen changes.
 func banner_screen_changed(is_banner_screen: bool) -> void:
 	if banner != null:

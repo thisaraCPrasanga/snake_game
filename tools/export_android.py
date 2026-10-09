@@ -4,6 +4,7 @@
 
   --ads   temporarily sets "environment" in data/ads.json for this build only (it is restored afterwards)
   --x86   also include x86_64 (needed to run the build on the Android emulator)
+  --consent-eea   (with --ads test) pretend to be in the EEA to try the consent form / Privacy settings button
 
 Godot's headless Gradle export finishes the file but then keeps running until it is killed, so this script waits for
 the "export DONE" line and the finished file, then stops Godot. Run `tools/install_android_template.py` once first.
@@ -39,6 +40,7 @@ def main() -> int:
     parser.add_argument("output")
     parser.add_argument("--ads", choices=["development", "test", "production"])
     parser.add_argument("--x86", action="store_true")
+    parser.add_argument("--consent-eea", action="store_true", help="test builds only: pretend the device is in the EEA (shows the consent form and Privacy settings)")
     parser.add_argument("--godot", default=GODOT)
     parser.add_argument("--timeout", type=int, default=1200)
     args = parser.parse_args()
@@ -64,6 +66,8 @@ def main() -> int:
         if args.ads:
             data = json.loads(backups[ads_path].decode("utf-8"))
             data["environment"] = args.ads
+            if args.consent_eea and args.ads == "test":
+                data["consent_debug_geography"] = "eea"
             open(ads_path, "w", encoding="utf-8", newline="\n").write(json.dumps(data, indent=2))
         if os.path.exists(output):
             os.remove(output)

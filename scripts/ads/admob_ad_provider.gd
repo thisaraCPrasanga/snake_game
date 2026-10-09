@@ -43,6 +43,20 @@ func is_supported() -> bool:
 	return OS.has_feature("android") and unit_id != "" and unit_id != PLACEHOLDER
 
 
+## True when the player's region requires a way to reopen the ad-consent choices (EEA/UK). The consent
+## information is known after the first startup check, so this is false until then.
+func privacy_options_required() -> bool:
+	return is_supported() and UserMessagingPlatform.consent_information.get_privacy_options_requirement_status() \
+			== ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
+
+
+## Opens Google's privacy-options form; `on_done` runs when the player closes it (or if it could not open).
+func show_privacy_options(on_done: Callable = Callable()) -> void:
+	UserMessagingPlatform.show_privacy_options_form(func(_error: FormError) -> void:
+		if on_done.is_valid():
+			on_done.call())
+
+
 func is_sdk_ready() -> bool:
 	return _initialized
 
@@ -103,6 +117,10 @@ func _initialize() -> void:
 		started["done"] = true
 		_start_sdk()
 	var request := ConsentRequestParameters.new()
+	if AdConfig.is_test() and AdConfig.consent_debug_geography() == "eea":
+		# Test builds only: pretend to be in the EEA so the consent form and privacy-options button can be tried.
+		request.consent_debug_settings = ConsentDebugSettings.new()
+		request.consent_debug_settings.debug_geography = DebugGeography.Values.EEA
 	UserMessagingPlatform.consent_information.update(request,
 		func() -> void:
 			if UserMessagingPlatform.consent_information.get_is_consent_form_available():

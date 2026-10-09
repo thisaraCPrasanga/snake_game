@@ -145,6 +145,7 @@ func _test_unavailable() -> void:
 	var admob := AdMobAdProvider.new()
 	_check(admob.unit_id == AdMobAdProvider.TEST_UNIT and not admob.is_supported(), "AdMob provider defaults to Google's test unit and is unsupported off Android")
 	_check(not AdMobAdProvider.new(AdMobAdProvider.PLACEHOLDER).is_supported() and not AdMobAdProvider.new("").is_supported(), "an unset production ad unit is never supported")
+	_check(not admob.privacy_options_required() and not Ads.privacy_options_available(), "no privacy-options button off Android")
 	_check(admob.provider_name == "admob" and not admob.is_loaded(), "AdMob provider starts with nothing loaded")
 	var shown := {"result": -1}
 	admob.show_finished.connect(func(result: AdTypes.Result) -> void: shown["result"] = int(result))

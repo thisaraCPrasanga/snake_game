@@ -60,5 +60,6 @@
     "enabled": true,
     "retry_seconds": 30,
     "max_retry_seconds": 300
-  }
+  },
+  "consent_debug_geography": ""
 }

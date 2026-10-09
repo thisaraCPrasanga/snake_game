@@ -60,6 +60,11 @@ func build() -> void:
 	rate.size_flags_horizontal = Control.SIZE_SHRINK_END
 	rate.pressed.connect(_on_rate)
 	more.add_child(_row("Rate SNAKE//SHIFT", "Enjoying it? Tell us on Google Play", &"star", rate))
+	if Ads.privacy_options_available():
+		var privacy := UIKit.button("OPEN", DS.PRIMARY, Vector2(190, 56), 24, &"lock")
+		privacy.size_flags_horizontal = Control.SIZE_SHRINK_END
+		privacy.pressed.connect(Ads.show_privacy_options)
+		more.add_child(_row("Privacy settings", "Change your ad choices", &"lock", privacy))
 	more.add_child(_row("Language", "More languages are coming", &"globe", language))
 
 	if Ads.is_development():
