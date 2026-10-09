@@ -30,6 +30,8 @@ static func play(parent: Control, lines: Array[String], color: Color = DS.SUCCES
 	Audio.play(&"victory")
 	UIKit.vibrate(30)
 	await flash.get_tree().process_frame
+	if not is_instance_valid(flash) or not is_instance_valid(parent):
+		return  # the screen was closed in the same instant
 	BurstFx.play(flash, parent.size * 0.5, color, 50)
 	var tween := flash.create_tween()
 	tween.tween_interval(1.7)

@@ -32,7 +32,8 @@ func _mouse(pos: Vector2, pressed: bool) -> void:
 	e.pressed = pressed
 	e.position = pos
 	e.global_position = pos
-	e.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
+	if pressed:
+		e.button_mask = MOUSE_BUTTON_MASK_LEFT
 	Input.parse_input_event(e)
 
 

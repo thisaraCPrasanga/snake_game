@@ -177,12 +177,12 @@ func _skill_strip(stats: RunStats) -> Control:
 	column.add_child(UIKit.title("SKILL UP!", DS.FONT_BODY, DS.GOLD))
 	for up: Dictionary in stats.skill_levelups:
 		var level := int(up["level"])
-		var name := str(GameData.by_id("powerups", up["id"]).get("name", ""))
+		var skill_name := str(GameData.by_id("powerups", up["id"]).get("name", ""))
 		var line := HBoxContainer.new()
 		line.alignment = BoxContainer.ALIGNMENT_CENTER
 		line.add_theme_constant_override("separation", DS.SPACE_SM)
 		line.add_child(SkillIcon.new(up["id"], DS.GOLD, 40.0))
-		line.add_child(UIKit.title("%s  LV %d  %s" % [name, level, SkillMastery.LEVEL_NAMES[level - 1]], DS.FONT_BODY - 2, DS.TEXT))
+		line.add_child(UIKit.title("%s  LV %d  %s" % [skill_name, level, SkillMastery.LEVEL_NAMES[level - 1]], DS.FONT_BODY - 2, DS.TEXT))
 		column.add_child(line)
 	UIFx.after(self, 1.3, func() -> void:
 		if is_instance_valid(panel):
@@ -387,7 +387,7 @@ func _portal_strip() -> Control:
 	return panel
 
 
-func _animate_xp(stats: RunStats, badge: LevelBadge, bar: NeonBar, progress_before: float) -> void:
+func _animate_xp(stats: RunStats, badge: LevelBadge, bar: NeonBar, _progress_before: float) -> void:
 	var final_progress := Progression.level_progress()
 	var tween := create_tween()
 	tween.tween_interval(0.7)

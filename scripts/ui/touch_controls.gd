@@ -22,8 +22,6 @@ var _slot_centers: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
 var _special_center := Vector2.ZERO
 var _dpad_center := Vector2.ZERO
 var _pressed: Dictionary = {}
-var _font: Font = DS.display_font()
-var _slot_style := UIKit.style(Color(0.04, 0.05, 0.14, 0.85), Config.DIM, 20, 3, false)
 var _time := 0.0
 var _trail: Array[Dictionary] = []
 var _gain: Array[float] = [0.0, 0.0]
@@ -195,19 +193,19 @@ func _draw_dashed_ring(center: Vector2, radius: float, color: Color) -> void:
 
 func _draw_special() -> void:
 	var fraction := world.abilities.special_fraction()
-	var ready := fraction >= 1.0
+	var is_ready := fraction >= 1.0
 	var snake_color := GameData.color_of(world.snake_def, "color")
 	var center := _special_center + Vector2(0, -4)
 	var radius := SPECIAL * 0.5
 	var pressed := _pressed.has("special")
-	if ready:
+	if is_ready:
 		draw_circle(center, radius + 10.0, Color(snake_color, 0.10 + 0.07 * (0.5 + 0.5 * sin(_time * 5.0))))
 	draw_circle(center, radius, Color(0.03, 0.04, 0.12, 0.92))
 	draw_circle(center, radius - 4.0, Color(snake_color, 0.28 if pressed else 0.12))
 	draw_arc(center, radius - 2.0, 0.0, TAU, 40, Color(1, 1, 1, 0.12), 5.0, true)
-	draw_arc(center, radius - 2.0, -PI * 0.5, -PI * 0.5 + TAU * fraction, 40, snake_color if ready else Color(snake_color, 0.6), 5.0, true)
+	draw_arc(center, radius - 2.0, -PI * 0.5, -PI * 0.5 + TAU * fraction, 40, snake_color if is_ready else Color(snake_color, 0.6), 5.0, true)
 	var label := str(world.abilities.special.get("label", "SPECIAL"))
-	draw_string(DS.display_font(), center + Vector2(-40, 7), label, HORIZONTAL_ALIGNMENT_CENTER, 80, 16, DS.TEXT if ready else Color(DS.TEXT, 0.5))
+	draw_string(DS.display_font(), center + Vector2(-40, 7), label, HORIZONTAL_ALIGNMENT_CENTER, 80, 16, DS.TEXT if is_ready else Color(DS.TEXT, 0.5))
 	draw_string(DS.display_font(), center + Vector2(-40, 30), "Q", HORIZONTAL_ALIGNMENT_CENTER, 80, 13, Color(DS.TEXT, 0.4))
 
 

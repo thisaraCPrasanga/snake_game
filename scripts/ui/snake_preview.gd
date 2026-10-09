@@ -139,7 +139,7 @@ func _draw_theme(rect: Rect2) -> void:
 	draw_rect(rect.grow(-2.0), GameData.color_of(theme_def, "border"), false, 3.0)
 
 
-func _draw_trail(tail: Vector2, width: float) -> void:
+func _draw_trail(tail: Vector2, _width: float) -> void:
 	if trail_kind == "none":
 		draw_string(DS.display_font(), Vector2(4, size.y * 0.5 + 8), "NO TRAIL", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Config.DIM)
 		return

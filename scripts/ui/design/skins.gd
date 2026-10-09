@@ -14,6 +14,7 @@ const GLOW := 10  # room around the shape for the soft shadow
 static var _cache: Dictionary = {}
 static var _images: Dictionary = {}
 static var _mutex := Mutex.new()
+static var _prewarm_task := -1
 
 
 static func lip_height(kind: Kind) -> int:
@@ -55,12 +56,20 @@ static func box(color: Color, kind: Kind = Kind.BUTTON, radius: int = DS.RADIUS_
 
 ## Generates the common skins on a worker thread so the first screen opens without a hitch.
 static func prewarm() -> void:
-	WorkerThreadPool.add_task(func() -> void:
+	_prewarm_task = WorkerThreadPool.add_task(func() -> void:
 		var colors: Array[Color] = [DS.PRIMARY, DS.ACCENT, DS.GOLD, DS.DANGER, DS.MUTED]
 		for color in colors:
 			for kind in Kind.values():
 				for radius in [DS.RADIUS_MD, DS.RADIUS_LG, 22]:
 					_image_for(color, kind, radius), false, "Prewarm UI skins")
+
+
+## Waits for the background task. Call it when the game quits: a task that is never collected makes the engine
+## crash while it shuts down (seen as a crash on exit on Windows, and possibly on Android).
+static func finish() -> void:
+	if _prewarm_task != -1:
+		WorkerThreadPool.wait_for_task_completion(_prewarm_task)
+		_prewarm_task = -1
 
 
 static func _image_for(color: Color, kind: Kind, radius: int) -> Image:

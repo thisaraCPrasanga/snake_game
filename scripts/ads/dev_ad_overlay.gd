@@ -117,3 +117,9 @@ func _finish(result: AdTypes.Result) -> void:
 		return
 	_done = true
 	finished.emit(result)
+
+
+## If the screen that owns this overlay disappears mid-ad, count it as cancelled. Without this the ad system would
+## stay "busy" forever and no later ad could be shown.
+func _exit_tree() -> void:
+	_finish(AdTypes.Result.CANCELLED)

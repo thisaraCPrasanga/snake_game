@@ -34,7 +34,6 @@ var _revive_panel: RevivePanel
 var _shake := 0.0
 var _punch := 0.0
 var _edge_target := 0.0
-var _edge_pulse := false
 var _level_before := 1
 var _progress_before := 0.0
 var _arena_base := Vector2.ZERO
@@ -363,7 +362,7 @@ func _on_pause_key() -> void:
 
 
 func toggle_pause() -> void:
-	if state == State.PLAYING:
+	if state == State.PLAYING or state == State.READY:
 		_set_paused(true)
 	elif state == State.PAUSED:
 		_resume()
@@ -371,6 +370,8 @@ func toggle_pause() -> void:
 
 func _set_paused(paused: bool) -> void:
 	if paused:
+		_countdown_token += 1  # cancels a countdown that is still running (resume starts a fresh one)
+		_countdown.visible = false
 		state = State.PAUSED
 		_input.enabled = false
 		_input.reset()
@@ -390,10 +391,10 @@ func _resume() -> void:
 func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_WINDOW_FOCUS_OUT:
-			if state == State.PLAYING:
+			if state == State.PLAYING or state == State.READY:
 				_set_paused(true)
 		NOTIFICATION_WM_GO_BACK_REQUEST:
-			if state == State.PLAYING:
+			if state == State.PLAYING or state == State.READY:
 				_set_paused(true)
 			elif state == State.PAUSED:
 				_resume()
@@ -607,6 +608,8 @@ func _show_revive() -> void:
 
 
 func _on_revive_coins() -> void:
+	if state != State.REVIVE:
+		return  # a second tap, or a tap after the run already ended
 	if Save.spend_coins(world.revive_cost()):
 		_apply_revive()
 	else:
@@ -615,12 +618,21 @@ func _on_revive_coins() -> void:
 
 
 func _on_revive_ad() -> void:
+	if state != State.REVIVE:
+		return
+	# While the ad plays the run is "waiting": Back and extra taps are ignored, and the ad's reward may only
+	# revive THIS offer (never a run that has already ended).
+	state = State.AD
 	Ads.show(&"save_run", self, func() -> void:
+		if state != State.AD:
+			return
 		Analytics.track("save_run_used", {"revive": world.revives_used + 1})
 		_apply_revive(),
 		func(result: AdTypes.Result) -> void:
-			if result != AdTypes.Result.SUCCESS and is_instance_valid(_revive_panel):
-				_revive_panel.resume())
+			if result != AdTypes.Result.SUCCESS and state == State.AD:
+				state = State.REVIVE
+				if is_instance_valid(_revive_panel):
+					_revive_panel.resume())
 
 
 func _decline_revive() -> void:
@@ -631,6 +643,8 @@ func _decline_revive() -> void:
 
 
 func _apply_revive() -> void:
+	if state != State.REVIVE and state != State.AD:
+		return
 	if is_instance_valid(_revive_panel):
 		_revive_panel.queue_free()
 	world.revive()

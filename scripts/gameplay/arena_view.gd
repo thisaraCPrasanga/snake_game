@@ -149,7 +149,6 @@ func _draw() -> void:
 
 
 func _draw_border(_size: Vector2) -> void:
-	var pulse := 0.5 + 0.5 * sin(time * 2.0)
 	draw_multiline(_map.border_lines, Color(_border, 0.10), 10.0)
 	draw_multiline(_map.border_lines, Color(_border, 0.85), 4.0)
 
@@ -166,7 +165,7 @@ func _draw_solids() -> void:
 		draw_rect(Rect2(rect.position + Vector2(18, 17), Vector2(5, 7)), Color(_border2, 0.18 if lit else 0.5))
 
 
-func _draw_shift_warning(size: Vector2) -> void:
+func _draw_shift_warning(_size: Vector2) -> void:
 	var shifts := world.shifts
 	if shifts.state != ShiftManager.State.WARNING:
 		return

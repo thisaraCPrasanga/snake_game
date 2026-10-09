@@ -36,24 +36,24 @@ static func status(on_date: String = "") -> Dictionary:
 	var now := day_number(date)
 	var count := int(state["count"])
 	var gap := now - last if last >= 0 else 999
-	var claimable := last < 0 or gap >= 1
+	var can_claim := last < 0 or gap >= 1
 	var continuing := last >= 0 and gap == 1
 	var alive := last >= 0 and gap <= 1
 	var next_streak := count + 1 if continuing else 1
 	var slot := (next_streak - 1) % REWARDS.size()
 	var claimed_through := -1
-	if claimable:
+	if can_claim:
 		claimed_through = slot - 1 if continuing else -1
 	elif count > 0:
 		claimed_through = (count - 1) % REWARDS.size()
 	return {
-		"claimable": claimable,
+		"claimable": can_claim,
 		"current": count if alive else 0,
 		"next_streak": next_streak,
 		"slot": slot,
 		"amount": REWARDS[slot],
 		"claimed_through": claimed_through,
-		"broken": claimable and last >= 0 and gap > 1,
+		"broken": can_claim and last >= 0 and gap > 1,
 	}
 
 

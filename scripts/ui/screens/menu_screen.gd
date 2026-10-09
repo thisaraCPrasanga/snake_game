@@ -92,7 +92,7 @@ func build() -> void:
 ## Tappable card: "DAILY REWARD ready" (pulses) or the current streak and what tomorrow pays.
 func _build_daily_banner() -> Control:
 	var info := StreakManager.status()
-	var ready := bool(info["claimable"])
+	var is_ready := bool(info["claimable"])
 	var card := UIKit.card(DS.GOLD, Vector2(0, 84))
 	card.pressed.connect(func() -> void: DailyRewardPanel.open(self))
 	var row := HBoxContainer.new()
@@ -122,14 +122,14 @@ func _build_daily_banner() -> Control:
 	texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(texts)
 	var streak := int(info["current"])
-	var title := "DAILY REWARD READY!" if ready else ("%d DAY STREAK" % streak if streak > 0 else "DAILY REWARD")
-	var sub := "Tap to claim +%d coins" % int(info["amount"]) if ready else "Come back tomorrow for +%d coins" % StreakManager.REWARDS[streak % StreakManager.REWARDS.size()]
+	var title := "DAILY REWARD READY!" if is_ready else ("%d DAY STREAK" % streak if streak > 0 else "DAILY REWARD")
+	var sub := "Tap to claim +%d coins" % int(info["amount"]) if is_ready else "Come back tomorrow for +%d coins" % StreakManager.REWARDS[streak % StreakManager.REWARDS.size()]
 	texts.add_child(UIKit.title(title, DS.FONT_BODY - 2, DS.GOLD, HORIZONTAL_ALIGNMENT_LEFT))
 	texts.add_child(UIKit.label(sub, DS.FONT_SMALL, DS.TEXT, HORIZONTAL_ALIGNMENT_LEFT))
 	var arrow := IconRect.new(&"chevron", DS.GOLD, 34.0)
 	arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(arrow)
-	if ready:
+	if is_ready:
 		UIFx.pulse(card, 0.9, 1.4)
 	return card
 

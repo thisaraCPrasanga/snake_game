@@ -45,14 +45,14 @@ func _ready() -> void:
 	set_theme_def(GameData.by_id("themes", Save.equipped("theme")))
 
 
-func set_theme_def(theme: Dictionary) -> void:
-	_theme = theme
-	_top = GameData.color_of(theme, "bg_top")
-	_bottom = GameData.color_of(theme, "bg_bottom")
-	_grid = GameData.color_of(theme, "grid")
-	_decor = str(theme.get("decor", "skyline"))
-	_decor_color = GameData.color_of(theme, "decor_color")
-	_accent = GameData.color_of(theme, "border")
+func set_theme_def(theme_def: Dictionary) -> void:
+	_theme = theme_def
+	_top = GameData.color_of(theme_def, "bg_top")
+	_bottom = GameData.color_of(theme_def, "bg_bottom")
+	_grid = GameData.color_of(theme_def, "grid")
+	_decor = str(theme_def.get("decor", "skyline"))
+	_decor_color = GameData.color_of(theme_def, "decor_color")
+	_accent = GameData.color_of(theme_def, "border")
 	queue_redraw()
 
 

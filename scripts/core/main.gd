@@ -38,6 +38,10 @@ func _ready() -> void:
 	_fade_to(0.0, 0.25)
 
 
+func _exit_tree() -> void:
+	Skins.finish()
+
+
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F11:
 		DisplaySettings.toggle_fullscreen()

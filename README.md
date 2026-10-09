@@ -124,6 +124,7 @@ tools/check.sh                                              # re-register classe
 godot --headless --path . res://tools/sim_test.tscn         # bot plays all modes/snakes, every shift/power-up, boss rush, save + missions
 godot --headless --path . res://tools/ads_test.tscn         # every rewarded-ad path, limits, cooldowns, rewards
 godot --headless --path . res://tools/scroll_test.tscn       # simulated finger gestures: scroll from toggles/sliders/buttons, taps still work
+godot --path . res://tools/qa_stress.tscn --resolution 540x960   # hostile-player QA: rapid navigation, 20 restarts, pause/back spam, double revive, Back during an ad, button spam, window resizing
 godot --headless --path . res://tools/audio_test.tscn       # procedural audio generation
 godot --path . res://tools/leak_test.tscn                   # play/quit loop, object count must stay flat
 SHOT_DIR=out godot --path . res://tools/shot_screens.tscn --resolution 540x960   # screenshot of every screen

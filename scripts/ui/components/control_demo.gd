@@ -46,11 +46,11 @@ func _draw() -> void:
 
 
 ## A finger drags up and then right, leaving a fading trail and an arrow, like a real turn.
-func _draw_swipe(center: Vector2, scale: float, tint: Color) -> void:
-	var a := center + Vector2(-0.30, 0.34) * scale
-	var b := center + Vector2(-0.30, -0.30) * scale
-	var d := center + Vector2(0.34, -0.30) * scale
-	draw_polyline(PackedVector2Array([a, b, d]), Color(tint, 0.22), maxf(2.0, scale * 0.05), true)
+func _draw_swipe(center: Vector2, extent: float, tint: Color) -> void:
+	var a := center + Vector2(-0.30, 0.34) * extent
+	var b := center + Vector2(-0.30, -0.30) * extent
+	var d := center + Vector2(0.34, -0.30) * extent
+	draw_polyline(PackedVector2Array([a, b, d]), Color(tint, 0.22), maxf(2.0, extent * 0.05), true)
 	var t := 0.62
 	if active:
 		t = clampf(fposmod(_time, CYCLE) / (CYCLE * 0.75), 0.0, 1.0)
@@ -62,18 +62,18 @@ func _draw_swipe(center: Vector2, scale: float, tint: Color) -> void:
 	# trail
 	var trail := PackedVector2Array()
 	for i in 9:
-		trail.append(_point_on(a, b, d, maxf(0.0, travelled - i * scale * 0.05)))
+		trail.append(_point_on(a, b, d, maxf(0.0, travelled - i * extent * 0.05)))
 	for i in range(trail.size() - 1):
 		var fade := 1.0 - float(i) / trail.size()
-		draw_line(trail[i], trail[i + 1], Color(tint, 0.75 * fade), maxf(3.0, scale * 0.10 * fade), true)
+		draw_line(trail[i], trail[i + 1], Color(tint, 0.75 * fade), maxf(3.0, extent * 0.10 * fade), true)
 	# fingertip with a soft touch ring
-	var radius := scale * 0.13
+	var radius := extent * 0.13
 	draw_circle(tip, radius * 1.7, Color(tint, 0.18))
 	draw_circle(tip, radius, Color(tint.lerp(Color.WHITE, 0.55), 0.95))
-	draw_arc(tip, radius * 1.45, 0.0, TAU, 20, Color(tint, 0.8), maxf(1.5, scale * 0.025), true)
+	draw_arc(tip, radius * 1.45, 0.0, TAU, 20, Color(tint, 0.8), maxf(1.5, extent * 0.025), true)
 	# arrow head where the swipe ends
 	if t > 0.97 or not active:
-		var head := PackedVector2Array([d + Vector2(0.10, 0) * scale, d + Vector2(-0.04, -0.09) * scale, d + Vector2(-0.04, 0.09) * scale])
+		var head := PackedVector2Array([d + Vector2(0.10, 0) * extent, d + Vector2(-0.04, -0.09) * extent, d + Vector2(-0.04, 0.09) * extent])
 		draw_colored_polygon(head, Color(tint, 0.9))
 
 

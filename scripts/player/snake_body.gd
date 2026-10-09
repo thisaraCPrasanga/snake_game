@@ -43,8 +43,8 @@ func set_body(path: Array[Vector2i], dir: Vector2i) -> void:
 
 ## Returns true if the turn was accepted (a genuine 90-degree turn that fits the buffer).
 func queue_direction(dir: Vector2i) -> bool:
-	var reference: Vector2i = _queue.back() if not _queue.is_empty() else last_move
-	if dir == reference or dir == -reference or _queue.size() >= 3:
+	var previous_dir: Vector2i = _queue.back() if not _queue.is_empty() else last_move
+	if dir == previous_dir or dir == -previous_dir or _queue.size() >= 3:
 		return false
 	_queue.append(dir)
 	return true

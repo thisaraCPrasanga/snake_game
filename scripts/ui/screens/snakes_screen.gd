@@ -101,9 +101,9 @@ func build() -> void:
 
 ## Round arrow button sitting in the middle of the preview, on the left (-1) or right (+1) edge.
 func _make_arrow(direction: int) -> Button:
-	var size := 80.0
+	var diameter := 80.0
 	var edge := 4.0
-	var button := UIKit.button("", DS.MUTED, Vector2(size, size), 30)
+	var button := UIKit.button("", DS.MUTED, Vector2(diameter, diameter), 30)
 	button.focus_mode = Control.FOCUS_NONE
 	var icon := UIKit.center_icon(button, &"back", DS.TEXT, 42.0)
 	if direction > 0:
@@ -113,12 +113,12 @@ func _make_arrow(direction: int) -> Button:
 	button.set_anchors_preset(Control.PRESET_CENTER_LEFT if direction < 0 else Control.PRESET_CENTER_RIGHT)
 	if direction < 0:
 		button.offset_left = edge
-		button.offset_right = edge + size
+		button.offset_right = edge + diameter
 	else:
-		button.offset_left = -edge - size
+		button.offset_left = -edge - diameter
 		button.offset_right = -edge
-	button.offset_top = -size * 0.5
-	button.offset_bottom = size * 0.5
+	button.offset_top = -diameter * 0.5
+	button.offset_bottom = diameter * 0.5
 	return button
 
 

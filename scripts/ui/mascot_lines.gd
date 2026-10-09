@@ -95,7 +95,7 @@ static func _time_of_day() -> Array:
 	return ["sleepy", "Sleepy time... one more run?"]
 
 
-static func _dynamic(context: StringName) -> Array:
+static func _dynamic(_context: StringName) -> Array:
 	var options: Array[Array] = []
 	options.append(["happy", "You have %s coins!" % Config.format_number(int(Save.profile["coins"]))])
 	options.append(["cheer", "Level %d pilot!" % int(Save.profile["level"])])

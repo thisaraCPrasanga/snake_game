@@ -188,7 +188,11 @@ func _merge(base: Dictionary, loaded: Dictionary) -> Dictionary:
 				result[key] = loaded_value
 		elif default_value is int or default_value is float:
 			if (loaded_value is float or loaded_value is int) and is_finite(float(loaded_value)):
-				result[key] = int(loaded_value) if default_value is int else float(loaded_value)
+				# (an if/else, because int and float cannot share one ternary expression)
+				if default_value is int:
+					result[key] = int(loaded_value)
+				else:
+					result[key] = float(loaded_value)
 	return result
 
 

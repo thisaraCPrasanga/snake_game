@@ -33,7 +33,6 @@ func build() -> void:
 			continue
 		var world_id := str(world_def["id"])
 		var open := bool(world_def["playable"]) and level >= int(world_def.get("level", 1))
-		var accent := GameData.color_of(world_def, "accent")
 		var label := str(world_def["name"]).replace(" ", "
 ") if open else "%s
 LV %d" % [str(world_def["name"]).get_slice(" ", 0), int(world_def.get("level", 1))]
@@ -119,7 +118,6 @@ func _refresh() -> void:
 	for world_id: String in _chips:
 		var chip: Button = _chips[world_id]
 		var world_def := GameData.by_id("worlds", world_id)
-		var accent := GameData.color_of(world_def, "accent")
 		if world_id == selected_world and not chip.disabled:
 			chip.add_theme_stylebox_override("normal", Skins.box(DS.PRIMARY, Skins.Kind.GLASS_SELECTED, DS.RADIUS_MD))
 			_world_title.text = str(world_def["name"])

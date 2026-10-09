@@ -14,7 +14,7 @@ var display_name := ""
 var hit_grace := 0.0
 
 
-func init_boss(cell: Vector2i, definition: Dictionary, world: GameWorld, level: int) -> void:
+func init_boss(cell: Vector2i, definition: Dictionary, _world: GameWorld, level: int) -> void:
 	def = definition
 	id = StringName(def["id"])
 	display_name = str(def["name"])
