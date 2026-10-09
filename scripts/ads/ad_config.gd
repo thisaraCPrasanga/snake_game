@@ -28,6 +28,18 @@ static func is_development() -> bool:
 	return environment() == "development"
 
 
+## "test": real AdMob SDK with Google's public test ad unit (no real ads, no real money).
+static func is_test() -> bool:
+	return environment() == "test"
+
+
+## The rewarded ad unit for the current environment (data/ads.json "admob").
+static func rewarded_unit_id() -> String:
+	var admob: Dictionary = data().get("admob", {})
+	var group: Dictionary = admob.get(environment(), {})
+	return str(group.get("rewarded", ""))
+
+
 static func placement(id: StringName) -> Dictionary:
 	return data()["placements"].get(str(id), {})
 

@@ -25,17 +25,23 @@ var _last_use_seconds: Dictionary = {}
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	provider = _create_provider()
-	if AdConfig.is_development() and OS.has_feature("release"):
-		push_warning("Ads: running a RELEASE build with the DEVELOPMENT ad provider. Set \"environment\" to \"production\" in data/ads.json before publishing.")
+	if OS.has_feature("release") and AdConfig.environment() != "production":
+		push_warning("Ads: running a RELEASE build in the \"%s\" ad environment. Set \"environment\" to \"production\" in data/ads.json before publishing." % AdConfig.environment())
 	Analytics.sinks.append(_record_event)
 	provider.load_ad()
 
 
+## "development": the on-screen mock ad.  "test": Google's real SDK with test ads.  "production": real ads.
+## Off Android there is no AdMob, so "test" falls back to the mock (every flow stays testable on a PC) and
+## "production" shows nothing (a fake ad must never appear in a real build).
 func _create_provider() -> RewardedAdProvider:
-	if AdConfig.is_development():
-		return DevelopmentAdProvider.new(dev)
-	if OS.has_feature("android"):
-		return AdMobAdProvider.new()
+	match AdConfig.environment():
+		"development":
+			return DevelopmentAdProvider.new(dev)
+		"test", "production":
+			if OS.has_feature("android"):
+				return AdMobAdProvider.new(AdConfig.rewarded_unit_id())
+			return DevelopmentAdProvider.new(dev) if AdConfig.is_test() else NullAdProvider.new()
 	return NullAdProvider.new()
 
 

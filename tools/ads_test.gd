@@ -128,7 +128,17 @@ func _test_unavailable() -> void:
 	var none := NullAdProvider.new()
 	_check(not none.is_supported() and not none.is_loaded(), "NullAdProvider (Windows / production without SDK) offers nothing")
 	var admob := AdMobAdProvider.new()
-	_check(not admob.is_supported(), "AdMob stub is safely unsupported until configured")
+	_check(admob.unit_id == AdMobAdProvider.TEST_UNIT and not admob.is_supported(), "AdMob provider defaults to Google's test unit and is unsupported off Android")
+	_check(not AdMobAdProvider.new(AdMobAdProvider.PLACEHOLDER).is_supported() and not AdMobAdProvider.new("").is_supported(), "an unset production ad unit is never supported")
+	_check(admob.provider_name == "admob" and not admob.is_loaded(), "AdMob provider starts with nothing loaded")
+	var shown := {"result": -1}
+	admob.show_finished.connect(func(result: AdTypes.Result) -> void: shown["result"] = int(result))
+	admob.show_ad(null, &"save_run")
+	_check(shown["result"] == int(AdTypes.Result.NOT_AVAILABLE), "showing with no loaded ad reports NOT_AVAILABLE (never rewards)")
+	var config: Dictionary = AdConfig.data()
+	var admob_ids: Dictionary = config.get("admob", {})
+	_check(str(admob_ids.get("test", {}).get("rewarded", "")) == "ca-app-pub-3940256099942544/5224354917", "the test environment uses Google's public rewarded test unit")
+	_check("production" in admob_ids and str(config.get("environment", "")) in ["development", "test", "production"], "ads.json has a production unit slot and a valid environment")
 
 
 func _make_world(mode_id: String, world_id: String = "neon_city") -> GameWorld:

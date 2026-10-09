@@ -21,3 +21,8 @@ Thumbs.db
 *.tmp
 *.log
 __pycache__/
+
+# Android Gradle build template (generated; run tools/install_android_template.py) and Gradle outputs
+android/build/
+android/.build_version
+.gradle/

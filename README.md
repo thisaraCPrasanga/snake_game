@@ -54,28 +54,31 @@ Every ad is optional, started by an explicit tap, previews its reward first, and
 
 Architecture (`scripts/ads/`): the `Ads` autoload (`AdManager`) is the only thing game code talks to: `Ads.show(placement, parent, on_reward, on_done)`, `Ads.status(placement)`, `Ads.can_offer(placement)`. It enforces per-run / per-day limits, per-placement and global cooldowns, a session cap and "one ad at a time", and logs events through `Analytics` (counters in `Save.data["analytics"]`). It delegates to a `RewardedAdProvider`:
 
-* `DevelopmentAdProvider` (default): a clearly labelled **DEV ADS** overlay with a 5s countdown and buttons to complete, fail, or error, so every path is testable with no SDK. The Settings screen shows a DEVELOPER - ADS panel (ads available, slow loading, force next result, reset limits).
-* `AdMobAdProvider`: stub for a real AdMob plugin. Install a Godot AdMob plugin, set the ad unit ids (test ids while developing) and implement `load_ad`/`show_ad` there.
-* `NullAdProvider`: the fallback in "production" while no real provider is supported, so a fake ad can never ship (ad buttons then show "no ad available").
+* `DevelopmentAdProvider` (environment `development`, the default): a clearly labelled **DEV ADS** overlay with a 5s countdown and buttons to complete, fail, or error, so every path is testable with no SDK. The Settings screen shows a DEVELOPER - ADS panel (ads available, slow loading, force next result, reset limits).
+* `AdMobAdProvider` (environments `test` and `production`, Android only): real Google rewarded ads through the Poing Studios AdMob plugin (`addons/admob`). It asks for consent (UMP), initialises the SDK, preloads one ad, retries with back-off when offline, and grants the reward only after the SDK's "user earned reward" callback.
+* `NullAdProvider`: the fallback when no real provider is supported (for example `production` on desktop), so a fake ad can never ship (ad buttons then show "no ad available").
 
-Limits, cooldowns and reward sizes live in `data/ads.json`. **Before publishing**, set `"environment": "production"` in that file, which switches off the development provider and the developer panel. `tools/ads_test.tscn` exercises every outcome and limit.
+### Ad environments (`"environment"` in `data/ads.json`)
 
-**Difficulty:** pick EASY, NORMAL or HARD on the MODES screen or in SETTINGS. EASY (the default for brand new players) has a slower snake, fewer enemies and hazards, smarter-but-gentler enemies and more time between SHIFTs, with rewards x0.8; HARD is faster with more enemies and earlier SHIFTs, rewards x1.25. After a very short run the result screen offers "TRY EASY". The Daily Challenge and the Portal bonus are always NORMAL. The numbers live in `Difficulty.PROFILES` (`scripts/gameplay/difficulty.gd`).
+| Environment | Ads shown | Use for |
+|---|---|---|
+| `development` | Mock DEV ADS overlay | Daily work, tests, desktop |
+| `test` | Google's public **test** ads (unit ids under `admob.test`) | Verifying the real SDK on a device, safe: no real money, no policy risk |
+| `production` | Your own ads (`admob.production.rewarded`) | The Play Store build only |
 
-Modes: CLASSIC, SURVIVAL, INFINITE (endless, periodic bosses), BOSS RUSH (3 escalating bosses), DAILY CHALLENGE (date-seeded + a daily twist).
-Snakes: BASIC, SPEED, GHOST (PHASE special), FIRE (burns hazards + BURST), TIME (CHRONO slow). Unlock with coins + level.
-Worlds (pick one on the MODES screen, unlocked by player level): NEON CITY (roadblocks), DIGITAL FOREST (LV 3, growing vines),
-SPACE STATION (LV 5, airlock doors that cycle open and shut), VIRUS WORLD (LV 8, toxic pools), AI CORE (LV 12, laser sweeps).
-Each world has its own **arena shape and map** (`data/maps.json`, ASCII rows: `.` floor, `X` solid block, `#` outside): city blocks, an oval grove with trees, a ring station around two core modules, a round petri dish with blobs, and an octagonal circuit board with chips. Walls, enemies, hazards, spawns and the boss all respect the shape, and enemies path-find around obstacles. Each world also has its own theme, music, enemy mix, SHIFT weights and difficulty bonus. Daily Challenge always uses NEON CITY.
+Build an Android APK with a given environment (the file in the repo is left untouched):
 
-**New players** start on the plain **Square Arena** (an open 20x26 square with no obstacles) in **Classic** mode on **Easy**, with a looping demo before the countdown that shows how to steer (swipe, arrow buttons, or both, matching the Controls setting). That card shows for the first three runs. Existing saves keep the world, mode and difficulty they had. Each world has a `tier` in `data/worlds.json` that sets its difficulty bonus.
+```
+python tools/install_android_template.py                              # once per Godot version (Gradle template, needed by AdMob)
+python tools/export_android.py build/android/test.apk --ads test      # arm64 + armeabi-v7a, Google test ads
+python tools/export_android.py build/android/test.apk --ads test --x86   # also runs on the Android emulator
+```
 
-**Skill mastery:** every skill (DASH, SHIELD, GHOST, FREEZE, BOMB, TELEPORT, FLAME) levels up from 1 to 10 (NOVICE, BEGINNER, SKILLED, ADEPT, EXPERT, VETERAN, PRO, ELITE, CHAMPION, MASTER) with practice: each use is a point, and 5 / 14 / 28 / 48 / 75 / 110 / 155 / 210 / 280 points reach levels 2-10. Coins can speed it up (TRAIN, +4 points, cost rises with the level). The SKILLS screen shows each skill's progress and what the next level does. Every level makes every skill a little stronger: DASH and GHOST and FREEZE last longer (DASH is also faster, GHOST gives more safe time after, FREEZE slows enemies more), BOMB and FLAME get a bigger blast and refund energy, TELEPORT jumps further and lands safer, SHIELD gives a longer safe window and blocks two hits from level 5 and three at MASTER. The Daily Challenge and the Portal ignore mastery so they stay fair. All numbers are in `SkillMastery` (`scripts/progression/skill_mastery.gd`); practice is awarded when a run ends and shown as a SKILL UP strip on the results screen.
+The AdMob **App** id is a separate setting: Project Settings > admob > general > android > app_id (Google's test App ID by default).
+`export_android.py --ads production` refuses to build while the App ID or the rewarded ad unit is still a Google test/placeholder value:
+create the app in the AdMob console, put its App ID in Project Settings and its rewarded unit id in `data/ads.json` first.
 
-**Daily streak:** claim a reward once per day; on consecutive days it grows over a 7-day cycle (20, 30, 40, 60, 80, 100, 200 coins, then the cycle repeats and the streak keeps counting). Miss a day and it restarts at day 1. The calendar popup opens once per session from the menu when a reward is waiting, and from the Store's DAILY REWARD card (`StreakManager`, `DailyRewardPanel`). **Level-up:** reaching a new level (after a run or from claiming a mission) plays a celebration with the bonus coins and anything newly unlocked (`LevelUpPanel`, `Progression.unlocks_between`).
-
-**Store:** free coins from the daily streak reward and rewarded ads (see Rewarded ads). There are no real-money purchases.
-Cosmetics: 6 skins, 5 trails, 5 arena themes. Daily + regular missions with claimable rewards.
+Limits, cooldowns and reward sizes also live in `data/ads.json`. `tools/ads_test.tscn` exercises every outcome and limit.
 
 ## UI design system
 
