@@ -80,10 +80,10 @@ create the app in the AdMob console, put its App ID in Project Settings and its 
 
 ### Main-menu banner
 
-One adaptive banner (Google's AdView through the same plugin) sits at the bottom of the **main menu only** (`scripts/ads/banner_ad_controller.gd`). It exists only on Android in the `test` / `production` environments; in `development` and on a PC there is no banner and no fake one. Its ad unit ids are separate from the rewarded ones (`admob.test.banner`, `admob.production.banner`), and `"banner": {"enabled": ...}` in `data/ads.json` switches it off.
+One adaptive banner (Google's AdView through the same plugin) sits at the bottom of the **main menu and during a run** (`scripts/ads/banner_ad_controller.gd`). It exists only on Android in the `test` / `production` environments; in `development` and on a PC there is no banner and no fake one. Its ad unit ids are separate from the rewarded ones (`admob.test.banner`, `admob.production.banner`), and `"banner": {"enabled": ...}` in `data/ads.json` switches it off.
 
 * It is created once and then hidden/shown, never rebuilt on each menu visit. It is hidden while a run, another screen, a rewarded ad or the background is on screen, and comes back on the menu.
-* The menu reserves the banner's height at the bottom (`ScreenBase.reserve_banner_space`), even while it loads or if it fails, so the layout never jumps and no button is covered.
+* The menu and the game screen ALWAYS reserve the banner's height at the bottom, even while it loads or if it fails (no internet), so the layout and the controls are in exactly the same place every time. The height is remembered between runs (`user://banner_height.cfg`) so even the first frame is right. Controls keep a gap above the banner so players do not tap the ad by accident.
 * A failed load (offline, no fill) is retried with back-off (30 s, 60 s, ... up to 5 min), never in a loop. A banner never grants anything.
 
 Limits, cooldowns and reward sizes also live in `data/ads.json`. `tools/ads_test.tscn` exercises every outcome and limit.

@@ -49,10 +49,10 @@ func show_privacy_options() -> void:
 		(provider as AdMobAdProvider).show_privacy_options()
 
 
-## Only the main menu wants the banner; Main calls this whenever the screen changes.
-func banner_screen_changed(is_banner_screen: bool) -> void:
+## Main calls this whenever the screen changes (&"menu", &"play", or any other screen name).
+func banner_screen_changed(screen: StringName) -> void:
 	if banner != null:
-		banner.set_screen_wants(is_banner_screen)
+		banner.set_screen(screen)
 
 
 ## Bottom space (in `canvas` units) a screen must keep free for the banner; 0 when banners are off.

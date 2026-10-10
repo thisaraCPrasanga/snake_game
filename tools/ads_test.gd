@@ -158,8 +158,9 @@ func _test_unavailable() -> void:
 	_check(str(admob_ids.get("production", {}).get("banner", "")).begins_with("REPLACE"), "the production banner unit is an unset placeholder (never a test id)")
 	_check(not BannerAdController.is_enabled(), "no banner off Android (never a fake banner on a PC)")
 	_check(Ads.banner == null and Ads.banner_space(_host) == 0.0, "no banner object and no reserved space when banners are off")
-	Ads.banner_screen_changed(true)
-	Ads.banner_screen_changed(false)
+	Ads.banner_screen_changed(&"menu")
+	Ads.banner_screen_changed(&"play")
+	Ads.banner_screen_changed(&"settings")
 	_check(true, "banner calls are harmless when banners are off")
 	_check("production" in admob_ids and str(config.get("environment", "")) in ["development", "test", "production"], "ads.json has a production unit slot and a valid environment")
 

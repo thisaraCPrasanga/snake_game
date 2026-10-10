@@ -154,7 +154,7 @@ func _draw() -> void:
 		var pos: Vector2 = sparkle["pos"] + sparkle["dir"] * t
 		Gfx.star(self, pos, 10.0 * (1.0 - t) + 2.0, 3.0, 4, _time * 3.0, Color(DS.WARNING, 1.0 - t))
 	if _speech_time > 0.0:
-		_draw_speech(origin + Vector2(104.0, -(head_height + 8.0)))
+		_draw_speech(origin + Vector2(-4.0, -head_height))
 
 
 func _draw_ellipse(center: Vector2, rx: float, ry: float, color: Color) -> void:
@@ -272,18 +272,58 @@ func _draw_mouth() -> void:
 		draw_line(tip, tip + Vector2(6, 7), Color("#ff5f86"), 3.5, true)
 
 
-func _draw_speech(anchor: Vector2) -> void:
+## The speech bubble beside the head. It picks the side of the head that has more room on screen, wraps long sentences
+## into as many lines as they need so they always fit, and never covers the face.
+func _draw_speech(head: Vector2) -> void:
 	var font := DS.display_font()
-	var width := font.get_string_size(_speech, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 44.0
+	var font_size := 22
 	var fade := minf(1.0, minf(_speech_time / 0.25, (_speech_total - _speech_time) / 0.15 + 0.01))
 	var pop := 1.0 + 0.1 * sin(_speech_time * 12.0) * clampf(_speech_time - (_speech_total - 0.6), 0.0, 1.0)
-	var rect := Rect2(Vector2(minf(anchor.x, size.x + 150.0 - width), anchor.y - 44.0), Vector2(width, 48.0))
+	var alpha := clampf(fade, 0.0, 1.0)
+	# how much room there is on each side of the head, measured on screen and converted back to this control's units
+	var scale_factor := maxf(0.1, get_global_transform_with_canvas().get_scale().x)
+	var head_on_screen := get_global_transform_with_canvas() * head
+	var screen_width := get_viewport_rect().size.x
+	var gap := 78.0
+	var room_right := (screen_width - 44.0 - head_on_screen.x) / scale_factor - gap
+	var room_left := (head_on_screen.x - 44.0) / scale_factor - gap
+	var on_right := room_right >= room_left
+	var room := maxf(room_right if on_right else room_left, 120.0)
+	var max_text := clampf(room - 40.0, 100.0, 320.0)
+	var lines := _wrap(_speech, font, font_size, max_text)
+	var text_width := 0.0
+	for line in lines:
+		text_width = maxf(text_width, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+	var line_height := 28.0
+	var box := Vector2(text_width + 40.0, lines.size() * line_height + 18.0)
+	var x := head.x + gap if on_right else head.x - gap - box.x
+	var rect := Rect2(Vector2(x, head.y - box.y * 0.5 - 14.0), box)
 	draw_set_transform(rect.get_center(), 0.0, Vector2(pop, pop))
 	var local := Rect2(-rect.size * 0.5, rect.size)
-	var alpha := clampf(fade, 0.0, 1.0)
-	# a cream speech bubble with an orange rim and a little tail pointing at the mascot; dark text on it
-	var tail := PackedVector2Array([local.position + Vector2(-8.0, local.size.y * 0.62), local.position + Vector2(10.0, local.size.y * 0.42), local.position + Vector2(14.0, local.size.y * 0.78)])
+	var side := -1.0 if on_right else 1.0
+	var edge_x := local.position.x if on_right else local.end.x
+	var tail_y := clampf(head.y - rect.position.y - 6.0, 14.0, box.y - 14.0) - box.y * 0.5
+	var tail := PackedVector2Array([Vector2(edge_x + side * 10.0, tail_y), Vector2(edge_x - side * 6.0, tail_y - 11.0), Vector2(edge_x - side * 6.0, tail_y + 11.0)])
 	draw_colored_polygon(tail, Color(DS.BORDER, alpha))
 	draw_style_box(Skins.box(DS.BORDER, Skins.Kind.GLASS, 24), local)
-	draw_string(font, Vector2(-width * 0.5 + 22.0, 8.0), _speech, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(DS.TEXT_DARK, alpha))
+	for i in lines.size():
+		var line: String = lines[i]
+		var line_width := font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		draw_string(font, Vector2(-line_width * 0.5, local.position.y + 9.0 + line_height * (i + 0.5) + 8.0), line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(DS.TEXT_DARK, alpha))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Splits `text` at spaces into lines no wider than `max_width` (a single very long word may still be wider).
+static func _wrap(text: String, font: Font, font_size: int, max_width: float) -> Array[String]:
+	var lines: Array[String] = []
+	var current := ""
+	for word in text.split(" "):
+		var attempt := word if current == "" else current + " " + word
+		if current != "" and font.get_string_size(attempt, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > max_width:
+			lines.append(current)
+			current = word
+		else:
+			current = attempt
+	if current != "":
+		lines.append(current)
+	return lines

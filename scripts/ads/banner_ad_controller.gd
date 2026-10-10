@@ -1,11 +1,12 @@
 class_name BannerAdController
 extends Node
-## One bottom banner ad for the main menu, through the Poing AdMob plugin's AdView.
+## One bottom banner ad for the main menu and for runs, through the Poing AdMob plugin's AdView.
 ##
 ## It is deliberately separate from the rewarded ads: it never grants anything, and any failure only means
-## "no banner" (the menu keeps working). The banner is created once and hidden/shown, not rebuilt on every
-## menu visit. It is visible only when ALL of these hold: a screen wants it (the main menu), no rewarded ad
-## is running, and the app is in the foreground.
+## "no banner" (the game keeps working). The banner is created once and hidden/shown, not rebuilt on every
+## visit. It is visible only when ALL of these hold: the menu or a run is on screen, no rewarded ad is running,
+## and the app is in the foreground. Its space at the bottom is always reserved (see reserved_height), so the
+## controls never move, with or without an ad.
 
 ## Emitted when the height reserved for the banner may have changed.
 signal layout_changed
@@ -16,7 +17,7 @@ var state := State.IDLE
 
 var _provider: AdMobAdProvider
 var _view: AdView = null
-var _screen_wants := false
+var _screen: StringName = &""
 var _suppressed := 0
 var _foreground := true
 var _shown := false
@@ -25,6 +26,10 @@ var _next_try := 0.0
 var _retry_scheduled := false
 var _height_px := 0
 var _generation := 0
+const CACHE_PATH := "user://banner_height.cfg"
+## The banner's height in pixels from the last run: used from the very first frame, so the layout is the same size
+## whether or not an ad ever loads, and never shifts when the ad arrives.
+var _cached_px := 0
 
 
 ## Banners exist only on Android, with the real SDK (environment "test" or "production") and a banner unit id.
@@ -34,6 +39,9 @@ static func is_enabled() -> bool:
 
 func _init(provider: AdMobAdProvider) -> void:
 	_provider = provider
+	var cache := ConfigFile.new()
+	if cache.load(CACHE_PATH) == OK:
+		_cached_px = int(cache.get_value("banner", "height_px", 0))
 	name = "BannerAdController"
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
@@ -55,9 +63,10 @@ func _notification(what: int) -> void:
 		_apply()
 
 
-## The main menu asks for the banner; every other screen (including gameplay) asks for it to be gone.
-func set_screen_wants(wanted: bool) -> void:
-	_screen_wants = wanted
+## Tells the banner which screen is showing: &"menu", &"play" or anything else (no banner). The banner shows on the
+## main menu and during a run, and loads in the background on both.
+func set_screen(screen: StringName) -> void:
+	_screen = screen
 	_apply()
 
 
@@ -71,9 +80,12 @@ func is_showing() -> bool:
 	return _shown
 
 
-## Height to keep free at the bottom of a screen, in that screen's canvas units. Reserved even while the ad
-## is still loading (or failed) so the menu layout never jumps.
+## Height to keep free at the bottom of a screen, in that screen's canvas units. It is ALWAYS reserved on the menu and
+## during a run, whether the ad has loaded, is loading or failed (no internet): the controls then stay in exactly the
+## same place every time, so players learn where they are.
 func reserved_height(canvas: CanvasItem) -> float:
+	if _screen != &"menu" and _screen != &"play":
+		return 0.0
 	var pixels := float(_height_px) if _height_px > 0 else _estimated_height_px()
 	var window_height := float(DisplayServer.window_get_size().y)
 	if window_height <= 0.0:
@@ -83,13 +95,19 @@ func reserved_height(canvas: CanvasItem) -> float:
 
 # --- Internals -------------------------------------------------------------------------------
 
-func _wanted() -> bool:
-	return _screen_wants and _suppressed == 0 and _foreground
+## Loading may go on while the menu or a run is on screen; showing has stricter rules.
+func _may_load() -> bool:
+	return (_screen == &"menu" or _screen == &"play") and _foreground
+
+
+func _may_show() -> bool:
+	return _may_load() and _suppressed == 0
 
 
 func _apply() -> void:
-	if _wanted():
+	if _may_load():
 		_ensure_loaded()
+	if _may_show():
 		if state == State.LOADED and _view != null and not _shown:
 			_shown = true
 			print("Banner: shown")
@@ -134,7 +152,7 @@ func _create_view() -> void:
 			return
 		state = State.LOADED
 		_failures = 0
-		_height_px = maxi(_view.get_height_in_pixels(), 0)
+		_remember_height(maxi(_view.get_height_in_pixels(), 0))
 		print("Banner: loaded (%d px high)" % _height_px)
 		layout_changed.emit()
 		_apply()
@@ -146,14 +164,27 @@ func _create_view() -> void:
 		state = State.FAILED
 		_failures += 1
 		_next_try = Time.get_ticks_msec() / 1000.0 + _retry_wait()
-		if _wanted():
+		if _may_load():
 			_schedule_retry(_retry_wait())
 	_view = AdView.new(AdConfig.banner_unit_id(), size, AdPosition.BOTTOM)
 	_view.ad_listener = listener
 	_view.hide() # stays invisible until a real ad has loaded and the menu is showing
-	_height_px = maxi(_view.get_height_in_pixels(), 0)
-	layout_changed.emit()
+	_remember_height(maxi(_view.get_height_in_pixels(), 0))
 	_view.load_ad(AdRequest.new())
+
+
+func _remember_height(pixels: int) -> void:
+	if pixels <= 0:
+		return
+	var changed := pixels != _height_px
+	_height_px = pixels
+	if pixels != _cached_px:
+		_cached_px = pixels
+		var cache := ConfigFile.new()
+		cache.set_value("banner", "height_px", pixels)
+		cache.save(CACHE_PATH)
+	if changed:
+		layout_changed.emit()
 
 
 func _destroy_view() -> void:
@@ -189,6 +220,8 @@ func _adaptive_size() -> AdSize:
 func _estimated_height_px() -> float:
 	if not is_enabled():
 		return 0.0
+	if _cached_px > 0:
+		return float(_cached_px)
 	var density := clampf(float(DisplayServer.screen_get_dpi()) / 160.0, 1.0, 4.0)
 	return float(maxi(_adaptive_size().height, 50)) * density
 

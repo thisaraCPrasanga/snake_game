@@ -8,6 +8,8 @@ var _bot := Bot.new()
 func _ready() -> void:
 	Save.data = Save.defaults()
 	Save.profile["level"] = 12
+	if OS.get_environment("SHOT_CONTROL") != "":
+		Save.settings["control"] = int(OS.get_environment("SHOT_CONTROL"))
 	if OS.get_environment("SHOT_THEME") != "":
 		Save.data["equipped"]["theme"] = OS.get_environment("SHOT_THEME")
 	if OS.get_environment("SHOT_WORLD") != "":
@@ -27,6 +29,10 @@ func _run() -> void:
 		await get_tree().process_frame
 		game = _main._current as Game
 	var seconds := float(OS.get_environment("SHOT_SECONDS")) if OS.get_environment("SHOT_SECONDS") != "" else 14.0
+	if OS.get_environment("SHOT_POWER") != "":
+		game.world.abilities.grant(&"shield")
+		game.world.abilities.grant(&"dash")
+		game.world.abilities.use_slot(0)
 	var elapsed := 0.0
 	while elapsed < seconds:
 		await get_tree().process_frame

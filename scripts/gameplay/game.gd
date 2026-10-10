@@ -85,6 +85,7 @@ func start(mode_id: String) -> void:
 	_touch.world = world
 	var control := int(Save.settings["control"])
 	_touch.show_dpad = control != 0
+	_layout()
 	_input.swipe_enabled = control != 1
 	_input.controls = _touch
 	_best = Save.high_score(str(mode["id"]))
@@ -186,8 +187,14 @@ func _apply_quality() -> void:
 
 func _layout() -> void:
 	var top := maxf(_hud.bottom_edge() + 10.0, 150.0) if _hud != null else 190.0
-	var bottom := size.y - 232.0 - SafeArea.insets(self).w
-	var y := top + maxf(0.0, (bottom - top - Config.ARENA_SIZE.y) * 0.5)
+	var arena_height := Config.ARENA_SIZE.y
+	var y := top
+	if _touch != null:
+		# the controls hug the arena: arena + gap + controls are centred together in the free space
+		var total := arena_height + 14.0 + _touch.block_height()
+		var free := _touch.bottom_limit() - top
+		y = top + maxf(0.0, (free - total) * 0.5)
+		_touch.place_below(y + arena_height)
 	var x := (size.x - Config.ARENA_SIZE.x) * 0.5
 	_arena_base = Vector2(x, y)
 	_apply_arena_transform(Vector2.ZERO)
@@ -559,7 +566,7 @@ func _on_override_offered(shift: Shift) -> void:
 	card.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	card.offset_left = 36
 	card.offset_right = -36
-	card.offset_bottom = -236 - SafeArea.insets(self).w
+	card.offset_bottom = -(size.y - _touch.controls_top() + 4.0)
 	card.offset_top = card.offset_bottom - 130
 	card.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	var row := HBoxContainer.new()
