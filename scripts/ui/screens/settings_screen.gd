@@ -39,6 +39,7 @@ func build() -> void:
 	quality.selected_changed.connect(func(i: int) -> void:
 		Save.settings["quality"] = i
 		Save.request_save()
+		DisplaySettings.apply_smoothing()
 		quality_hint.text = QUALITY_HINTS[i])
 	looks.add_child(_stacked_row("Picture quality", &"sparkle", quality, quality_hint))
 	looks.add_child(_row("Screen shake", "The screen wiggles on big hits", &"shake", _toggle("shake")))

@@ -49,13 +49,7 @@ func _nearest_orb_cell(world: GameWorld) -> Vector2i:
 	return best
 
 
-func _draw_body(canvas: CanvasItem, tint: Color, _time: float) -> void:
-	var t := step_t()
-	var points := Gfx.body_points(body, t)
-	Gfx.polyline(canvas, points, Color(tint, 0.55), 17.0)
-	var center := points[0]
-	var forward := Vector2(body.last_move)
-	var side := forward.orthogonal()
-	Gfx.glow_circle(canvas, center, 11.0, Color(tint, 0.9))
-	canvas.draw_circle(center + forward * 3.0 + side * 4.5, 2.6, Color.WHITE)
-	canvas.draw_circle(center + forward * 3.0 - side * 4.5, 2.6, Color.WHITE)
+func _draw_body(canvas: CanvasItem, tint: Color, time: float) -> void:
+	var points := Gfx.body_points(body, step_t())
+	Gfx.snake_figure(canvas, points, Color(tint, 0.9), 22.0, Vector2(body.last_move), time)
+

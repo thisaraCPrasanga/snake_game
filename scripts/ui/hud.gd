@@ -68,7 +68,19 @@ func _ready() -> void:
 	_pill = ShiftPill.new()
 	row1.add_child(_pill)
 
-	_pause_button = UIKit.button("", DS.MUTED, Vector2(72, 72), 20)
+	# a small see-through round button: the game stays visible
+	_pause_button = Button.new()
+	_pause_button.custom_minimum_size = Vector2(64, 64)
+	var glass := StyleBoxFlat.new()
+	glass.bg_color = Color(1, 1, 1, 0.5)
+	glass.set_corner_radius_all(32)
+	glass.border_color = Color(1, 1, 1, 0.9)
+	glass.set_border_width_all(2)
+	var glass_pressed := glass.duplicate()
+	glass_pressed.bg_color = Color(1, 1, 1, 0.8)
+	for state in ["normal", "hover", "focus"]:
+		_pause_button.add_theme_stylebox_override(state, glass)
+	_pause_button.add_theme_stylebox_override("pressed", glass_pressed)
 	_pause_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_pause_button.focus_mode = Control.FOCUS_NONE
 	_pause_button.pressed.connect(func() -> void: pause_pressed.emit())

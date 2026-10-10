@@ -143,8 +143,6 @@ func draw(canvas: CanvasItem, world: GameWorld, time: float) -> void:
 		tint = tint.lerp(Config.ICE, 0.65)
 	if flash > 0.0:
 		tint = tint.lerp(Color.WHITE, 0.8)
-	if Gfx.candy:
-		Gfx.outline_pass(canvas, func() -> void: _draw_body(canvas, Color(0.03, 0.1, 0.18, 0.85), time))
 	_draw_body(canvas, tint, time)
 
 
@@ -155,7 +153,6 @@ func _draw_spawn(canvas: CanvasItem, time: float) -> void:
 	canvas.draw_circle(pos, 4.0, Color(color, 0.7))
 
 
-func _draw_body(canvas: CanvasItem, tint: Color, _time: float) -> void:
-	var points := Gfx.body_points(body, step_t())
-	Gfx.polyline(canvas, points, tint, 18.0)
-	Gfx.glow_circle(canvas, points[0], 11.0, tint)
+func _draw_body(canvas: CanvasItem, tint: Color, time: float) -> void:
+	Gfx.snake_figure(canvas, Gfx.body_points(body, step_t()), tint, 20.0, Vector2(body.last_move), time)
+

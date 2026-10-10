@@ -29,8 +29,9 @@ func think(world: GameWorld) -> void:
 
 func _draw_body(canvas: CanvasItem, tint: Color, time: float) -> void:
 	var pos := Config.cell_center(body.visual_pos(0, step_t()))
-	var spin := time * 3.0
-	Gfx.glow_circle(canvas, pos, 8.0, tint, 0.3)
-	Gfx.star(canvas, pos, 15.0, 7.5, 6, spin, tint)
-	canvas.draw_circle(pos, 4.0, Color(0.02, 0.1, 0.04))
-	canvas.draw_circle(pos, 2.0, Color.WHITE)
+	var wobble := 1.0 + 0.06 * sin(time * 6.0)
+	Gfx.rounded_star(canvas, pos, 17.0 * wobble, 12.0, 8, time * 0.8, tint)
+	canvas.draw_circle(pos + Vector2(-5.0, -6.0), 4.5, Color(1, 1, 1, 0.3))
+	Gfx.cute_eyes(canvas, pos + Vector2(0, -1.5), 5.0, 3.6, Vector2(0, 0.3))
+	canvas.draw_arc(pos + Vector2(0, 3.5), 3.6, 0.15 * PI, 0.85 * PI, 8, Color(0.08, 0.05, 0.16), 1.8, true)
+

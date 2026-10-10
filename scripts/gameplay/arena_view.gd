@@ -32,6 +32,8 @@ var _candy := false
 var _flowers: Array[Vector2] = []
 var _tufts: Array[Vector2] = []
 var _decor_ready := false
+var _baked: Texture2D
+var _bake_viewport: SubViewport
 var _bush_dark := Color("#2f9a2a")
 var _bush_light := Color("#43b836")
 
@@ -63,9 +65,37 @@ func configure(theme: Dictionary, skin: Dictionary, trail: Dictionary, quality: 
 func bind(game_world: GameWorld) -> void:
 	world = game_world
 	_map = game_world.map
+	if _candy:
+		_bake_static()
 	world.burst_requested.connect(_on_burst)
 	world.popup_requested.connect(_on_popup)
 	world.orb_collected.connect(func(_orb: Orb, _points: int) -> void: _happy = 0.5)
+
+
+const BAKE_SCALE := 2.0
+const BAKE_MARGIN := 24.0
+
+
+## Paints the unchanging arena once into a texture at twice the size: much less to draw every frame, and smooth edges.
+func _bake_static() -> void:
+	if _bake_viewport != null:
+		_bake_viewport.queue_free()
+	_bake_viewport = SubViewport.new()
+	_bake_viewport.size = Vector2i((Config.ARENA_SIZE + Vector2.ONE * BAKE_MARGIN * 2.0) * BAKE_SCALE)
+	_bake_viewport.transparent_bg = true
+	_bake_viewport.msaa_2d = Viewport.MSAA_4X
+	_bake_viewport.disable_3d = true
+	_bake_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var painter := ArenaPainter.new()
+	painter.map = _map
+	painter.floor_color = _bg
+	painter.tile_color = _bg.lerp(_grid_color, 0.55)
+	painter.fence_color = _border
+	painter.accent_green = _bush_light
+	_bake_viewport.add_child(painter)
+	add_child(_bake_viewport)
+	_bake_viewport.canvas_transform = Transform2D(Vector2(BAKE_SCALE, 0.0), Vector2(0.0, BAKE_SCALE), Vector2.ONE * BAKE_MARGIN * BAKE_SCALE)
+	_baked = _bake_viewport.get_texture()
 
 
 func restore_snake() -> void:
@@ -136,13 +166,16 @@ func _draw() -> void:
 	if _map == null:
 		draw_rect(Rect2(Vector2.ZERO, size), _bg)
 		return
-	for rect in _map.floor_rects:
-		draw_rect(rect, _bg)
-	if _candy:
-		_draw_meadow()
+	if _candy and _baked != null:
+		draw_texture_rect(_baked, Rect2(Vector2.ONE * -BAKE_MARGIN, size + Vector2.ONE * BAKE_MARGIN * 2.0), false)
 	else:
-		draw_multiline(_map.grid_lines, Color(_grid_color, 0.55), 1.0)
-	_draw_solids()
+		for rect in _map.floor_rects:
+			draw_rect(rect, _bg)
+		if _candy:
+			_draw_meadow()
+		else:
+			draw_multiline(_map.grid_lines, Color(_grid_color, 0.55), 1.0)
+		_draw_solids()
 	if world == null:
 		return
 	_draw_shift_warning(size)
@@ -159,7 +192,8 @@ func _draw() -> void:
 	particles.draw(self)
 	if world.shifts.is_active():
 		world.shifts.current.draw_effect(self, world, time)
-	_draw_border(size)
+	if not (_candy and _baked != null):
+		_draw_border(size)
 	_draw_popups()
 
 
@@ -345,12 +379,18 @@ func _draw_items() -> void:
 			continue
 		var bob := sin(time * 4.0 + item.age) * 2.0
 		var center := Config.cell_center(Vector2(item.cell)) + Vector2(0, bob)
-		draw_circle(center, 17.0, Color(color, 0.14))
-		draw_circle(center, 14.0, Color("#fff6dc") if _candy else Color(0.03, 0.04, 0.12, 0.95))
 		if _candy:
-			draw_circle(center, 17.5, Color(0.03, 0.1, 0.18, 0.8))
-			draw_circle(center, 15.5, Color("#fff6dc"))
-		Gfx.ring(self, center, 14.0, color.darkened(0.15) if _candy else color, 3.0 if _candy else 2.5)
+			var pulse := 0.5 + 0.5 * sin(time * 5.0 + item.age)
+			draw_circle(center, 21.0 + pulse * 2.0, Color(color, 0.18))
+			draw_circle(center + Vector2(0, 1.5), 18.5, Gfx.OUTLINE)
+			draw_circle(center, 16.0, color.darkened(0.1))
+			draw_circle(center, 13.5, Color("#fff6dc"))
+			draw_circle(center + Vector2(-5.5, -6.5), 3.2, Color(1, 1, 1, 0.9))
+			Icons.draw_powerup(self, item.id, center + Vector2(0, 0.5), 18.0, color.darkened(0.15))
+			continue
+		draw_circle(center, 17.0, Color(color, 0.14))
+		draw_circle(center, 14.0, Color(0.03, 0.04, 0.12, 0.95))
+		Gfx.ring(self, center, 14.0, color, 2.5)
 		Icons.draw_powerup(self, item.id, center, 20.0, color)
 
 
@@ -361,6 +401,9 @@ func _draw_orbs() -> void:
 		var color := orb.color()
 		var center := Config.cell_center(Vector2(orb.cell))
 		var pulse := 0.5 + 0.5 * sin(time * 5.0 + orb.age * 2.0)
+		if _candy:
+			_draw_cute_orb(orb.kind, center, color, pulse)
+			continue
 		match orb.kind:
 			&"big":
 				Gfx.glow_circle(self, center, 12.0 + pulse * 1.5, color)
@@ -375,8 +418,48 @@ func _draw_orbs() -> void:
 				Gfx.ring(self, center, 15.0 + pulse * 3.0, color, 2.5)
 				Gfx.star(self, center, 10.0, 4.0, 4, time * 3.0, Color.WHITE)
 			_:
-				Gfx.glow_circle(self, center, (10.5 if _candy else 8.5) + pulse * 1.5, color, 0.32)
-				draw_circle(center + Vector2(-2.6, -3.0), 3.0 if _candy else 2.6, Color(1, 1, 1, 0.9))
+				Gfx.glow_circle(self, center, 8.5 + pulse * 1.5, color, 0.32)
+				draw_circle(center + Vector2(-2.6, -3.0), 2.6, Color(1, 1, 1, 0.85))
+
+
+## The smooth, cute orbs of the bright look: round jelly balls with a face, a soft rounded star for the rare one,
+## a golden coin for the boss charge. Every shape has the same dark outline as the snake.
+func _draw_cute_orb(kind: StringName, center: Vector2, color: Color, pulse: float) -> void:
+	var dark := Color(0.08, 0.05, 0.16)
+	match kind:
+		&"big":
+			var radius := 13.5 + pulse * 1.2
+			_jelly_ball(center, radius, color)
+			Gfx.cute_eyes(self, center + Vector2(0, -0.5), 4.2, 3.0, Vector2(0, 0.25))
+			draw_arc(center + Vector2(0, 3.8), 3.2, 0.15 * PI, 0.85 * PI, 8, dark, 1.6, true)
+			draw_circle(center + Vector2(-8.0, 3.8), 2.2, Color(1.0, 0.55, 0.75, 0.55))
+			draw_circle(center + Vector2(8.0, 3.8), 2.2, Color(1.0, 0.55, 0.75, 0.55))
+		&"rare":
+			var size := 19.0 + pulse * 2.0
+			Gfx.rounded_star(self, center, size, size * 0.62, 5, time * 0.8, color)
+			draw_circle(center + Vector2(-5.0, -7.0), 4.5, Color(1, 1, 1, 0.4))
+			Gfx.cute_eyes(self, center + Vector2(0, 0.5), 4.2, 3.0, Vector2(0, 0.25))
+			draw_arc(center + Vector2(0, 4.6), 3.0, 0.15 * PI, 0.85 * PI, 8, dark, 1.6, true)
+		&"charge":
+			var radius := 12.5 + pulse * 1.5
+			draw_circle(center, radius + 4.0, Gfx.OUTLINE)
+			draw_circle(center, radius + 1.5, Color("#fff0a0"))
+			draw_circle(center, radius - 1.5, color)
+			Gfx.rounded_star(self, center, radius * 0.62, radius * 0.34, 5, -PI * 0.5, Color.WHITE, false)
+			draw_circle(center + Vector2(-radius * 0.45, -radius * 0.5), radius * 0.2, Color(1, 1, 1, 0.7))
+		_:
+			var radius := 11.0 + pulse * 1.3
+			_jelly_ball(center, radius, color)
+			Gfx.cute_eyes(self, center + Vector2(0, -0.6), 3.4, 2.4, Vector2(0, 0.2))
+			draw_arc(center + Vector2(0, 3.0), 2.4, 0.15 * PI, 0.85 * PI, 8, dark, 1.4, true)
+
+
+func _jelly_ball(center: Vector2, radius: float, color: Color) -> void:
+	draw_circle(center + Vector2(0, 1.5), radius + 3.5, Gfx.OUTLINE)
+	draw_circle(center, radius, color)
+	draw_circle(center + Vector2(0, radius * 0.18), radius * 0.78, color.darkened(0.06))
+	draw_circle(center + Vector2(-radius * 0.32, -radius * 0.38), radius * 0.34, Color(1, 1, 1, 0.5))
+	draw_circle(center + Vector2(-radius * 0.5, -radius * 0.55), radius * 0.14, Color(1, 1, 1, 0.9))
 
 
 func _draw_snake() -> void:
@@ -420,6 +503,12 @@ func _flush_run(points: PackedVector2Array, colors: PackedColorArray, glow_color
 		if points.size() == 1:
 			draw_circle(points[0], 12.0, colors[0])
 		return
+	# round the turns like a real snake bending (the straight parts stay straight)
+	var smoothed := Gfx.smooth_path(points, colors, 3)
+	var smooth_glow: PackedColorArray = Gfx.smooth_path(points, glow_colors, 3)[1]
+	points = smoothed[0]
+	colors = smoothed[1]
+	glow_colors = smooth_glow
 	if Gfx.candy:
 		var outline_colors := PackedColorArray()
 		for color in colors:
@@ -430,15 +519,38 @@ func _flush_run(points: PackedVector2Array, colors: PackedColorArray, glow_color
 		draw_polyline_colors(points, glow_colors, 34.0)
 	draw_polyline_colors(points, colors, 26.0, Gfx.antialias)
 	var shine := PackedVector2Array()
+	var shade := PackedVector2Array()
 	for point in points:
 		shine.append(point + Vector2(-3.5, -5.0))
-	draw_polyline(shine, Color(1, 1, 1, 0.20), 6.0, true)
-	for i in range(1, points.size() - 1):
-		var incoming := points[i] - points[i - 1]
-		var outgoing := points[i + 1] - points[i]
-		if absf(incoming.cross(outgoing)) > 1.0:
-			draw_circle(points[i], 12.0, colors[i])
-	draw_circle(points[points.size() - 1], 12.0, colors[colors.size() - 1])
+		shade.append(point + Vector2(2.5, 5.0))
+	if Gfx.candy:
+		draw_polyline(shade, Color(0.0, 0.1, 0.4, 0.22), 9.0, true)  # a soft darker belly
+		draw_polyline(shine, Color(1, 1, 1, 0.5), 7.0, true)         # a glossy jelly highlight
+	else:
+		draw_polyline(shine, Color(1, 1, 1, 0.20), 6.0, true)
+	_draw_tail_cap(points, colors[colors.size() - 1])
+
+
+## The tail end: a half circle that continues the body like the end of a cylinder (not a separate ball).
+func _draw_tail_cap(points: PackedVector2Array, color: Color) -> void:
+	var tip := points[points.size() - 1]
+	var direction := (tip - points[maxi(0, points.size() - 4)]).normalized()
+	if direction == Vector2.ZERO:
+		direction = Vector2.DOWN
+	var start_angle := direction.angle() - PI * 0.5
+	if Gfx.candy:
+		draw_colored_polygon(_half_disc(tip, 17.0, start_angle), Color(0.03, 0.1, 0.2, 0.8 * color.a))
+	draw_colored_polygon(_half_disc(tip, 13.0, start_angle), color)
+	if Gfx.candy:
+		# keep the jelly highlight running round the end
+		draw_arc(tip + Vector2(-3.5, -5.0), 6.0, start_angle + 0.2, start_angle + PI * 0.7, 6, Color(1, 1, 1, 0.35), 4.0, true)
+
+
+static func _half_disc(center: Vector2, radius: float, start_angle: float) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for i in 13:
+		points.append(center + Vector2.from_angle(start_angle + PI * i / 12.0) * radius)
+	return points
 
 
 func _draw_snake_details(body: SnakeBody, t: float, alpha: float) -> void:

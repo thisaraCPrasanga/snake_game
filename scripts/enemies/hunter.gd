@@ -26,18 +26,11 @@ func think(world: GameWorld) -> void:
 
 
 func _draw_body(canvas: CanvasItem, tint: Color, time: float) -> void:
-	var t := step_t()
-	var points := Gfx.body_points(body, t)
-	Gfx.polyline(canvas, points, Color(tint, 0.75), 14.0)
-	var center := points[0]
-	var forward := Vector2(body.last_move)
-	var side := forward.orthogonal()
-	var tip := center + forward * 15.0
-	var tri := PackedVector2Array([tip, center - forward * 8.0 + side * 12.0, center - forward * 8.0 - side * 12.0])
-	if Gfx.glowing():
-		canvas.draw_circle(center, 20.0, Color(tint, 0.18))
-	canvas.draw_colored_polygon(tri, tint)
-	canvas.draw_circle(center + forward * 2.0, 3.0 + sin(time * 10.0) * 0.8, Color.WHITE)
+	var points := Gfx.body_points(body, step_t())
+	Gfx.snake_figure(canvas, points, tint, 20.0, Vector2(body.last_move), time, true)
 	if max_hp > 1:
+		var center := points[0]
 		for i in hp:
-			canvas.draw_circle(center + Vector2(-6.0 + i * 8.0, -20.0), 2.5, Config.TEXT)
+			canvas.draw_circle(center + Vector2(-8.0 + i * 8.0, -26.0), 3.4, Color(0.03, 0.1, 0.2, 0.9))
+			canvas.draw_circle(center + Vector2(-8.0 + i * 8.0, -26.0), 2.4, Color("#ffe27a"))
+

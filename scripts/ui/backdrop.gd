@@ -92,34 +92,69 @@ func _draw() -> void:
 		_draw_menu_snake(s)
 
 
-func _draw_candy(s: Vector2) -> void:
-	# Bright "candy" sky: a blue gradient, a warm sun glow, drifting clouds and soft green hills.
+## The still parts of the candy sky (gradient, sun glow, rays, hills) are drawn ONCE into a smaller texture: far less
+## for the phone's GPU to fill every frame. Only the clouds and twinkles move.
+class SkyPainter extends Node2D:
+	var backdrop: Backdrop
+	var canvas_size := Vector2.ONE
+
+	func _draw() -> void:
+		backdrop._paint_sky(self, canvas_size)
+
+
+const SKY_BAKE_SCALE := 1.0
+var _sky_viewport: SubViewport
+var _sky_texture: Texture2D
+var _sky_key := ""
+
+
+func _ensure_sky(s: Vector2) -> void:
+	var key := "%s|%s|%s|%s|%s" % [s.round(), _top.to_html(), _bottom.to_html(), _hill_back.to_html(), _hill_front.to_html()]
+	if key == _sky_key and _sky_texture != null:
+		return
+	_sky_key = key
+	if _sky_viewport != null:
+		_sky_viewport.queue_free()
+	_sky_viewport = SubViewport.new()
+	_sky_viewport.size = Vector2i((s * SKY_BAKE_SCALE).ceil())
+	_sky_viewport.disable_3d = true
+	_sky_viewport.msaa_2d = Viewport.MSAA_4X
+	_sky_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var painter := SkyPainter.new()
+	painter.backdrop = self
+	painter.canvas_size = s
+	_sky_viewport.add_child(painter)
+	add_child(_sky_viewport)
+	_sky_viewport.canvas_transform = Transform2D(Vector2(SKY_BAKE_SCALE, 0.0), Vector2(0.0, SKY_BAKE_SCALE), Vector2.ZERO)
+	_sky_texture = _sky_viewport.get_texture()
+
+
+func _paint_sky(canvas: CanvasItem, s: Vector2) -> void:
 	var top := _top
 	var bottom := _bottom
-	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(s.x, 0), s, Vector2(0, s.y)]), PackedColorArray([top, top, bottom, bottom]))
+	canvas.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(s.x, 0), s, Vector2(0, s.y)]), PackedColorArray([top, top, bottom, bottom]))
 	for ring in 5:
-		draw_circle(Vector2(s.x * 0.82, s.y * 0.12), s.x * (0.5 - ring * 0.08), Color(1.0, 0.95, 0.6, 0.05))
-	# soft rays from the sun
+		canvas.draw_circle(Vector2(s.x * 0.82, s.y * 0.12), s.x * (0.5 - ring * 0.08), Color(1.0, 0.95, 0.6, 0.05))
 	for ray in 6:
-		var angle := 1.9 + ray * 0.28 + sin(_time * 0.15 + ray) * 0.02
+		var angle := 1.9 + ray * 0.28
 		var from := Vector2(s.x * 0.82, s.y * 0.12)
 		var left := from + Vector2.from_angle(angle - 0.06) * s.y
 		var right := from + Vector2.from_angle(angle + 0.06) * s.y
-		draw_colored_polygon(PackedVector2Array([from, left, right]), Color(1, 1, 1, 0.045))
-	# clouds
+		canvas.draw_colored_polygon(PackedVector2Array([from, left, right]), Color(1, 1, 1, 0.045))
+	canvas.draw_circle(Vector2(s.x * 0.15, s.y * 1.12), s.x * 0.55, _hill_back)
+	canvas.draw_circle(Vector2(s.x * 0.88, s.y * 1.16), s.x * 0.62, _hill_back)
+	canvas.draw_circle(Vector2(s.x * 0.5, s.y * 1.25), s.x * 0.8, _hill_front)
+
+
+func _draw_candy(s: Vector2) -> void:
+	_ensure_sky(s)
+	draw_texture_rect(_sky_texture, Rect2(Vector2.ZERO, s), false)
 	for i in 6:
 		var m: Vector4 = _motes[i]
 		var speed := 6.0 + m.w * 3.0
 		var x := fposmod(m.x * s.x * 1.4 + _time * speed, s.x * 1.5) - s.x * 0.25
 		var y := s.y * (0.05 + 0.2 * m.y)
 		_draw_cloud(Vector2(x, y), 40.0 + 30.0 * m.z, 0.55 + 0.2 * m.z)
-	# rolling green hills along the bottom
-	var hill_back := _hill_back
-	var hill_front := _hill_front
-	draw_circle(Vector2(s.x * 0.15, s.y * 1.12), s.x * 0.55, hill_back)
-	draw_circle(Vector2(s.x * 0.88, s.y * 1.16), s.x * 0.62, hill_back)
-	draw_circle(Vector2(s.x * 0.5, s.y * 1.25), s.x * 0.8, hill_front)
-	# a few twinkles
 	for i in 8:
 		var m: Vector4 = _motes[10 + i]
 		var pulse := 0.5 + 0.5 * sin(_time * 1.6 + m.x * 12.0)

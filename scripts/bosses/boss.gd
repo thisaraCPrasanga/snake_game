@@ -140,26 +140,16 @@ func _draw_spawn(canvas: CanvasItem, time: float) -> void:
 
 func _draw_body(canvas: CanvasItem, tint: Color, time: float) -> void:
 	var t := step_t()
-	var points := PackedVector2Array()
+	var raw := PackedVector2Array()
 	for i in body.cells.size():
-		points.append((body.visual_pos(i, t) + Vector2.ONE) * Config.CELL)
-	if points.size() == 1:
-		points.append(points[0] + Vector2(0.1, 0.0))
+		raw.append((body.visual_pos(i, t) + Vector2.ONE) * Config.CELL)
+	if raw.size() == 1:
+		raw.append(raw[0] + Vector2(0.1, 0.0))
+	var points: PackedVector2Array = raw
+	if raw.size() > 2:
+		points = Gfx.smooth_path(raw, PackedColorArray(), 3)[0]
 	var rage := 0.5 + 0.5 * sin(time * (6.0 + phase * 4.0))
-	if Gfx.glowing():
-		canvas.draw_polyline(points, Color(tint, 0.14), 76.0)
-	canvas.draw_polyline(points, tint.darkened(0.55), 58.0, Gfx.antialias)
-	canvas.draw_polyline(points, tint.lerp(Config.RED, rage * 0.35 * phase), 32.0, Gfx.antialias)
-	for i in range(points.size() - 1, -1, -1):
-		var p := points[i]
-		canvas.draw_circle(p, 29.0, tint.darkened(0.55))
-		if i % 2 == 0:
-			canvas.draw_circle(p, 8.0, Color(tint.lightened(0.5), 0.9))
-	var center := points[0]
-	var forward := Vector2(body.last_move)
-	var side := forward.orthogonal()
-	Gfx.glow_circle(canvas, center, 33.0, tint, 0.3)
-	for eye_side: float in [-1.0, 1.0]:
-		var eye := center + forward * 10.0 + side * 15.0 * eye_side
-		canvas.draw_circle(eye, 8.0, Color.WHITE)
-		canvas.draw_circle(eye + forward * 2.5, 4.0, Config.RED)
+	var body_color := tint.lerp(Config.RED, rage * 0.2 * phase)
+	Gfx.snake_figure(canvas, points, body_color, 46.0, Vector2(body.last_move), time, phase > 0)
+	for i in range(2, raw.size(), 2):
+		canvas.draw_circle(raw[i] + Vector2(-3.0, -4.0), 6.5, Color(tint.lightened(0.5), 0.8))
