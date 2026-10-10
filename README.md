@@ -137,9 +137,34 @@ godot --headless --path . res://tools/ads_test.tscn         # every rewarded-ad 
 godot --headless --path . res://tools/scroll_test.tscn       # simulated finger gestures: scroll from toggles/sliders/buttons, taps still work
 godot --path . res://tools/qa_stress.tscn --resolution 540x960   # hostile-player QA: rapid navigation, 20 restarts, pause/back spam, double revive, Back during an ad, button spam, window resizing
 godot --headless --path . res://tools/audio_test.tscn       # procedural audio generation
+godot --headless --path . res://tools/reset_test.tscn       # the hold-to-erase popup
 godot --path . res://tools/leak_test.tscn                   # play/quit loop, object count must stay flat
 SHOT_DIR=out godot --path . res://tools/shot_screens.tscn --resolution 540x960   # screenshot of every screen
 ```
+
+### Responsive layout (phones, tablets, system bars, banner)
+
+How the game fits any Android screen:
+
+* **Stretch:** the project uses `canvas_items` + `expand` with a 720 x 1280 base, portrait only (`display/window/handheld/orientation`). The canvas is always at least 720 wide; taller phones simply get more height. One canvas unit is about 0.5 dp on a 360 dp wide phone, so **48 dp = 96 units** (`DS.TOUCH_MIN`, recomputed from the real window and density by `DS.update_touch_min`, so a thumb always gets about 48 dp).
+* **System insets:** `SafeArea` (`scripts/core/safe_area.gd`) reads the window's real safe area (status bar, display cut-out, navigation bar), converts it to canvas units and keeps at least `MIN_BOTTOM` at the bottom for the gesture strip. Nothing hard-codes a bar height. `Main` watches the window and the insets twice a second and tells screens, the HUD, the controls and the pop-ups (groups `safe_area` / `safe_overlay`) to lay out again, so rotation, split screen, a changing density or navigation mode never leave a stale layout.
+* **Immersive mode:** the game hides the system bars (`screen/immersive_mode`), so with gesture *and* three-button navigation the bars only appear when the player swipes from the edge; the layout still keeps clear of the bottom strip and of the side back-gesture strips (24 dp).
+* **Banner:** the menu and the game screen always reserve the banner's height at the bottom (real size from the ad SDK, remembered between runs), with a gap above it, so controls never move and never touch the ad. If the window size changes the banner is requested again for the new width. The banner is a native view drawn on top of the Godot view, so the space is reserved once (the Godot viewport is not shrunk by the ad SDK).
+* **Gameplay screen:** HUD on top, then the board, then the controls, then the banner. The board keeps its grid and rules; when the screen is short it is drawn smaller (never below 60%) so it never overlaps the controls. The controls hug the board border and keep the same place with or without an ad.
+* **Controls:** on-screen arrows are four rounded keys centred under the board; ability buttons sit on both sides, outside the edge-gesture strips. Touch areas match what is drawn. Turns follow the buffer rules (no 180-degree turn, at most 3 queued).
+
+Automated checks (run them after any UI change):
+
+```
+godot --headless --path . res://tools/layout_audit.tscn          # 18 simulated devices x every screen: clipping, overlap, safe area, banner, touch size, text
+AUDIT_CASES=1,9 godot --headless --path . res://tools/layout_audit.tscn   # only some devices (numbers in the table at the top of the file)
+godot --headless --path . res://tools/input_test.tscn            # rapid taps, several fingers, slides between keys, gaps, ability + steering, turn buffer
+godot --headless --path . res://tools/touch_test.tscn            # arrow key hit areas and centring
+godot --path . res://tools/contrast_check.tscn --resolution 540x1200   # text colour contrast on every screen
+tools/android_perf.sh <adb-serial>                               # frame rate on a real phone (test builds print PERF lines)
+```
+
+`layout_audit` checks geometry only: it simulates insets and the banner but cannot prove how a particular phone's bars or the real ad SDK behave. Check those on real devices (see the report in `docs/responsive_report.md`).
 
 ### Device compatibility testing
 

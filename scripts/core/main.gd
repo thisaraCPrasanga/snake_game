@@ -8,6 +8,8 @@ var _holder: Control
 var _fade: ColorRect
 var _current: Control
 var _busy := false
+var _safe_key := ""
+var _safe_timer := 0.0
 
 
 func _ready() -> void:
@@ -17,6 +19,7 @@ func _ready() -> void:
 	Input.use_accumulated_input = false
 	Localization.load_all()
 	DisplaySettings.apply()
+	DS.update_touch_min(self)
 	Audio.apply_settings()
 	get_tree().set_auto_accept_quit(true)
 	_backdrop = Backdrop.new()
@@ -41,6 +44,27 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	Skins.finish()
+
+
+## Watches the window and the system insets twice a second and tells every screen when they change. (Godot has no signal
+## for inset changes, but they are cheap to read: this is not a per-frame layout pass.)
+func _process(delta: float) -> void:
+	_safe_timer -= delta
+	if _safe_timer > 0.0:
+		return
+	_safe_timer = 0.5
+	var key := "%s|%s" % [DisplayServer.window_get_size(), DisplayServer.get_display_safe_area()]
+	if key == _safe_key:
+		return
+	var first := _safe_key == ""
+	_safe_key = key
+	DS.update_touch_min(self)
+	if OS.has_feature("mobile") and AdConfig.environment() != "production":
+		var inset := SafeArea.insets(self)
+		print("SAFE window=%s safe=%s canvas=%s insets(l,t,r,b)=%s dpi=%d" % [DisplayServer.window_get_size(), DisplayServer.get_display_safe_area(), get_viewport_rect().size, inset, DisplayServer.screen_get_dpi()])
+	if not first:
+		get_tree().call_group(SafeArea.GROUP, &"on_safe_area_changed")
+		SafeArea.refit_overlays(get_tree())
 
 
 func _input(event: InputEvent) -> void:

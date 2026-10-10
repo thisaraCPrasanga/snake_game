@@ -46,6 +46,7 @@ var _music_track: StringName = &"game"
 
 
 func _ready() -> void:
+	add_to_group(SafeArea.GROUP)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_scene()
@@ -185,17 +186,35 @@ func _apply_quality() -> void:
 	Gfx.glow_enabled = quality >= 1
 
 
+func on_safe_area_changed() -> void:
+	if _hud != null:
+		_hud.on_safe_area_changed()
+	_layout()
+
+
+## The arena is shrunk (never below MIN_ARENA_SCALE) when the screen is short, so the board never runs into the controls.
+## The board's grid and rules are untouched: only how big it is drawn changes.
+const MIN_ARENA_SCALE := 0.6
+const ARENA_CONTROLS_GAP := 14.0
+var _arena_scale := 1.0
+
+
 func _layout() -> void:
 	var top := maxf(_hud.bottom_edge() + 10.0, 150.0) if _hud != null else 190.0
 	var arena_height := Config.ARENA_SIZE.y
+	var scale_now := 1.0
 	var y := top
 	if _touch != null:
 		# the controls hug the arena: arena + gap + controls are centred together in the free space
-		var total := arena_height + 14.0 + _touch.block_height()
 		var free := _touch.bottom_limit() - top
+		var block := _touch.block_height()
+		scale_now = clampf((free - ARENA_CONTROLS_GAP - block) / arena_height, MIN_ARENA_SCALE, 1.0)
+		scale_now = minf(scale_now, (size.x - 2.0 * SafeArea.insets(self).x - 24.0) / Config.ARENA_SIZE.x)
+		var total := arena_height * scale_now + ARENA_CONTROLS_GAP + block
 		y = top + maxf(0.0, (free - total) * 0.5)
-		_touch.place_below(y + arena_height)
-	var x := (size.x - Config.ARENA_SIZE.x) * 0.5
+		_touch.place_below(y + arena_height * scale_now)
+	_arena_scale = scale_now
+	var x := (size.x - Config.ARENA_SIZE.x * scale_now) * 0.5
 	_arena_base = Vector2(x, y)
 	_apply_arena_transform(Vector2.ZERO)
 
@@ -467,9 +486,9 @@ func _update_shake(dt: float) -> void:
 
 ## Positions the arena; `_punch` is a brief zoom around its centre used for SHIFT impacts.
 func _apply_arena_transform(offset: Vector2) -> void:
-	var zoom := 1.0 + _punch
+	var zoom := _arena_scale * (1.0 + _punch)
 	_arena_root.scale = Vector2(zoom, zoom)
-	_arena_root.position = _arena_base + offset - Config.ARENA_SIZE * 0.5 * _punch
+	_arena_root.position = _arena_base + offset - Config.ARENA_SIZE * 0.5 * _arena_scale * _punch
 
 
 func _update_edge(dt: float) -> void:

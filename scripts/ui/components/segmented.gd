@@ -17,7 +17,7 @@ func _init(labels: Array[String] = [], current: int = 0, accent: Color = DS.PRIM
 	options = labels
 	selected = current
 	color = accent
-	custom_minimum_size = Vector2(maxf(300.0, labels.size() * 128.0), 62)
+	custom_minimum_size = Vector2(maxf(300.0, labels.size() * 128.0), DS.TOUCH_MIN)
 	focus_mode = Control.FOCUS_ALL
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER

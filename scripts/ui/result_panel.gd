@@ -30,9 +30,10 @@ func present(stats: RunStats, mode_name: String, world_name: String, best_before
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(scroll)
+	var fitted := SafeArea.fit_overlay(scroll)
 	TouchScroll.attach(scroll)
 	var center := CenterContainer.new()
-	center.custom_minimum_size = size
+	center.custom_minimum_size = fitted
 	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.add_child(center)

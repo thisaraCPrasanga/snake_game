@@ -52,7 +52,7 @@ func build() -> void:
 	var place_line := UIKit.label("Place: %s   -   Speed: %s" % [str(world_def["name"]).capitalize(), Difficulty.NAMES[tier].capitalize()], 21, DS.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 	place_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	words.add_child(place_line)
-	var change := UIKit.button("Change", DS.MUTED, Vector2(130, 64), 24)
+	var change := UIKit.button("Change", DS.MUTED, Vector2(130, DS.TOUCH_MIN), 24)
 	change.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	change.pressed.connect(func() -> void: navigate.emit(&"modes", {}))
 	summary_row.add_child(change)
@@ -66,7 +66,7 @@ func build() -> void:
 			navigate.emit(&"play", {"mode": str(mode["id"])}))
 	content.add_child(play)
 
-	var help := UIKit.button("How to play", DS.MUTED, Vector2(0, 70), 28, &"help")
+	var help := UIKit.button("How to play", DS.MUTED, Vector2(0, DS.TOUCH_MIN), 28, &"help")
 	help.pressed.connect(func() -> void: navigate.emit(&"help", {}))
 	content.add_child(help)
 	content.add_child(UIKit.label("Eat dots. Grow big. Stay safe!", 22, DS.TEXT))
@@ -110,7 +110,7 @@ func build() -> void:
 func _build_daily_banner() -> Control:
 	var info := StreakManager.status()
 	var is_ready := bool(info["claimable"])
-	var card := UIKit.card(DS.GOLD, Vector2(0, 92))
+	var card := UIKit.card(DS.GOLD, Vector2(0, DS.TOUCH_MIN))
 	card.pressed.connect(func() -> void: DailyRewardPanel.open(self))
 	var row := HBoxContainer.new()
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -190,30 +190,52 @@ func _build_profile() -> Control:
 	info.add_child(xp_bar)
 
 	var coins := PanelContainer.new()
-	coins.add_theme_stylebox_override("panel", Skins.box(DS.BORDER, Skins.Kind.PILL, 30))
+	var coins_style := Skins.box(DS.BORDER, Skins.Kind.PILL, 30).duplicate() as StyleBoxTexture
+	for margin in [SIDE_LEFT, SIDE_RIGHT, SIDE_TOP, SIDE_BOTTOM]:
+		coins_style.set_content_margin(margin, 0.0)  # the whole pill is the tap area; padding is added inside
+	coins.add_theme_stylebox_override("panel", coins_style)
 	UIKit.cream_text_when_ready(coins)
 	coins.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(coins)
+	var coins_pad := MarginContainer.new()
+	coins_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side in ["left", "right"]:
+		coins_pad.add_theme_constant_override("margin_" + side, 16)
+	coins.add_child(coins_pad)
 	var coins_row := HBoxContainer.new()
 	coins_row.add_theme_constant_override("separation", 8)
-	coins.add_child(coins_row)
+	coins_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	coins_pad.add_child(coins_row)
 	var coin_icon := IconRect.new(&"coin", DS.GOLD, 38.0)
 	coin_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	coins_row.add_child(coin_icon)
 	coins_row.add_child(UIKit.label(Config.format_number(int(Save.profile["coins"])), DS.FONT_BODY - 2, DS.TEXT, HORIZONTAL_ALIGNMENT_LEFT, true))
-	var plus := Button.new()
+	# the "+" is just the picture of a button: the whole coin pill (96 units tall) is one big tap target for the store
+	var plus := PanelContainer.new()
 	plus.custom_minimum_size = Vector2(36, 36)
 	plus.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	plus.focus_mode = Control.FOCUS_NONE
-	var plus_style := _glass_box(DS.GREEN, Color.WHITE, 18)
-	for state in ["normal", "hover", "pressed", "focus"]:
-		plus.add_theme_stylebox_override(state, plus_style)
-	UIKit.center_icon(plus, &"plus", Color.WHITE, 22.0)
-	plus.pressed.connect(func() -> void: navigate.emit(&"store", {}))
+	plus.add_theme_stylebox_override("panel", _glass_box(DS.GREEN, Color.WHITE, 18))
+	plus.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var plus_center := CenterContainer.new()
+	plus_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plus.add_child(plus_center)
+	plus_center.add_child(IconRect.new(&"plus", Color.WHITE, 22.0))
 	coins_row.add_child(plus)
+	coins.custom_minimum_size = Vector2(0, DS.TOUCH_MIN)
+	var coins_hit := Button.new()
+	coins_hit.flat = true
+	coins_hit.focus_mode = Control.FOCUS_NONE
+	coins_hit.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var nothing := StyleBoxEmpty.new()
+	for state in ["normal", "hover", "pressed", "focus"]:
+		coins_hit.add_theme_stylebox_override(state, nothing)
+	coins_hit.pressed.connect(func() -> void:
+		Audio.play(&"click")
+		navigate.emit(&"store", {}))
+	coins.add_child(coins_hit)
 
 	var gear := Button.new()
-	gear.custom_minimum_size = Vector2(66, 66)
+	gear.custom_minimum_size = Vector2(DS.TOUCH_MIN, DS.TOUCH_MIN)
 	gear.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	gear.focus_mode = Control.FOCUS_NONE
 	gear.add_theme_stylebox_override("normal", Skins.box(DS.PRIMARY, Skins.Kind.BUTTON, 33))
@@ -229,7 +251,7 @@ func _build_profile() -> Control:
 
 
 func _tile(text: String, target: StringName, icon: StringName, top: Color, bottom: Color) -> MenuTile:
-	var tile := MenuTile.new(text, icon, top, 94.0, top, bottom)
+	var tile := MenuTile.new(text, icon, top, DS.TOUCH_MIN, top, bottom)
 	var captions := {"modes": "Choose your adventure", "snakes": "Pick a snake friend", "skills": "Learn what powers do", "missions": "Play and earn gifts", "collection": "Colors, trails & worlds", "store": "Get more coins"}
 	tile.set_caption(str(captions.get(str(target), "")))
 	tile.pressed.connect(func() -> void: navigate.emit(target, {}))

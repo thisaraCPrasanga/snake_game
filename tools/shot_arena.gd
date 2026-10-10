@@ -10,6 +10,11 @@ func _ready() -> void:
 	Save.profile["level"] = 12
 	if OS.get_environment("SHOT_CONTROL") != "":
 		Save.settings["control"] = int(OS.get_environment("SHOT_CONTROL"))
+	if OS.get_environment("SHOT_INSETS") != "":
+		var parts := OS.get_environment("SHOT_INSETS").split(",")
+		SafeArea.test_insets = Vector4(float(parts[0]), float(parts[1]), float(parts[2]), float(parts[3]))
+	if OS.get_environment("SHOT_BANNER") != "":
+		Ads.test_banner_space = float(OS.get_environment("SHOT_BANNER"))
 	if OS.get_environment("SHOT_THEME") != "":
 		Save.data["equipped"]["theme"] = OS.get_environment("SHOT_THEME")
 	if OS.get_environment("SHOT_WORLD") != "":

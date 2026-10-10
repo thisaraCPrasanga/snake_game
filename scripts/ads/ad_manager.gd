@@ -17,6 +17,8 @@ var dev := {"available": true, "load_delay": 0.0, "next_result": ""}
 var provider: RewardedAdProvider
 ## Bottom banner for the main menu; null when banners are off (development, desktop, no banner unit id).
 var banner: BannerAdController = null
+## Layout tests set this to the banner height (in canvas units) to simulate a banner; -1 means "use the real one".
+var test_banner_space := -1.0
 
 var _busy := false
 var _run_counts: Dictionary = {}
@@ -57,6 +59,8 @@ func banner_screen_changed(screen: StringName) -> void:
 
 ## Bottom space (in `canvas` units) a screen must keep free for the banner; 0 when banners are off.
 func banner_space(canvas: CanvasItem) -> float:
+	if test_banner_space >= 0.0:
+		return test_banner_space
 	return banner.reserved_height(canvas) if banner != null else 0.0
 
 

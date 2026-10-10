@@ -11,12 +11,12 @@ const SWIPE_SLOT := 140.0
 const SWIPE_SPECIAL := 112.0
 const PAD_SLOT := 124.0
 const PAD_SPECIAL := 100.0
-## Four soft rounded keys (up, left, right, down). KEY is a key's size, KEY_STEP how far its centre is from the middle.
-const KEY := 104.0
+## Four soft rounded keys (up, left, right, down). key_size() is a key's size, key_step() how far its centre is from the
+## middle; both grow on screens where 96 units would be less than 48 dp (see DS.touch_scale)..
+const BASE_KEY := 104.0
 ## Height of the row for the power-up time chips (they sit between the arena and the controls).
 const CHIPS_ROW := 54.0
-const KEY_STEP := 86.0
-const DPAD_RADIUS := KEY_STEP + KEY * 0.5
+const BASE_KEY_STEP := 94.0
 const INK := Color(0.03, 0.1, 0.2, 0.85)
 
 var world: GameWorld:
@@ -49,6 +49,7 @@ const KEY_HINTS: Array[String] = ["SPACE", "E"]
 
 
 func _ready() -> void:
+	add_to_group(SafeArea.GROUP)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	chips = EffectChips.new()
@@ -59,9 +60,21 @@ func _ready() -> void:
 	_layout()
 
 
+static func key_size() -> float:
+	return BASE_KEY * DS.touch_scale()
+
+
+static func key_step() -> float:
+	return BASE_KEY_STEP * DS.touch_scale()
+
+
+static func dpad_radius() -> float:
+	return key_step() + key_size() * 0.5
+
+
 ## Height of the whole control block: the chips row, then the D-pad or the button row.
 func block_height() -> float:
-	return CHIPS_ROW + (DPAD_RADIUS * 2.0 if show_dpad else 44.0 + SWIPE_SLOT)
+	return CHIPS_ROW + (dpad_radius() * 2.0 if show_dpad else 44.0 + SWIPE_SLOT)
 
 
 ## Space at the bottom for the banner ad (0 without internet). A gap is added above it: an ad must never sit right next
@@ -73,7 +86,7 @@ func banner_room() -> float:
 
 ## The lowest y the control block may reach (above the banner and the screen's bottom bar).
 func bottom_limit() -> float:
-	return size.y - SafeArea.insets(self).w - banner_room() - MARGIN
+	return size.y - SafeArea.bottom(self) - banner_room() - MARGIN
 
 
 ## Top edge of the control block now.
@@ -83,9 +96,13 @@ func controls_top() -> float:
 
 ## Places the block just under the arena, but never lower than the screen allows.
 func place_below(arena_bottom: float) -> void:
-	var wanted := arena_bottom + 14.0
+	var wanted := arena_bottom + 10.0
 	var limit := bottom_limit() - block_height()
 	top_y = minf(wanted, limit) if limit > 0.0 else wanted
+	_layout()
+
+
+func on_safe_area_changed() -> void:
 	_layout()
 
 
@@ -100,11 +117,14 @@ func _layout() -> void:
 		chips.size = Vector2(minf(w - 2.0 * MARGIN, 520.0), 46.0)
 		chips.position = Vector2(x0 + (w - chips.size.x) * 0.5, top)
 	if show_dpad:
-		_slot = PAD_SLOT
-		_special = PAD_SPECIAL
-		_dpad_center = Vector2(x0 + w * 0.5, top + CHIPS_ROW + DPAD_RADIUS)
-		var left_x := x0 + (MARGIN + w * 0.5 - DPAD_RADIUS - 8.0) * 0.5
-		var right_x := x0 + w - (MARGIN + w * 0.5 - DPAD_RADIUS - 8.0) * 0.5
+		_dpad_center = Vector2(x0 + w * 0.5, top + CHIPS_ROW + dpad_radius())
+		# the ability buttons live between the screen edge (keeping out of Android's 24 dp back-gesture strip) and the D-pad
+		var edge := 24.0 * DS.TOUCH_MIN / 48.0 + 4.0
+		var room := w * 0.5 - dpad_radius() - 8.0 - edge
+		_slot = clampf(PAD_SLOT * maxf(1.0, DS.touch_scale() * 0.95), DS.TOUCH_MIN, maxf(DS.TOUCH_MIN, room))
+		_special = clampf(PAD_SPECIAL * maxf(1.0, DS.touch_scale() * 0.95), DS.TOUCH_MIN, maxf(DS.TOUCH_MIN, room))
+		var left_x := x0 + edge + room * 0.5
+		var right_x := x0 + w - edge - room * 0.5
 		_slot_centers[0] = Vector2(left_x, _dpad_center.y - 34.0)
 		_slot_centers[1] = Vector2(right_x, _dpad_center.y - 34.0)
 		_special_center = Vector2(right_x, _dpad_center.y + 88.0)
@@ -153,7 +173,7 @@ func hit_test(viewport_pos: Vector2) -> Dictionary:
 			return {"type": "special"}
 	if show_dpad:
 		var offset := pos - _dpad_center
-		if offset.length() <= DPAD_RADIUS + 20.0:
+		if offset.length() <= dpad_radius() + 20.0:
 			var dir := Vector2i.ZERO
 			if offset.length() > 18.0:
 				if absf(offset.x) > absf(offset.y):
@@ -281,12 +301,12 @@ func _draw_dpad() -> void:
 	for dir in Config.DIRS:
 		var d := Vector2(dir)
 		var lit := _pressed.has("dir%d_%d" % [dir.x, dir.y])
-		var size_now := KEY * (0.94 if lit else 1.0)
-		var key_center := _dpad_center + d * KEY_STEP
+		var size_now := key_size() * (0.94 if lit else 1.0)
+		var key_center := _dpad_center + d * key_step()
 		var rect := Rect2(key_center - Vector2.ONE * size_now * 0.5, Vector2.ONE * size_now)
 		draw_style_box(Skins.box(mint, Skins.Kind.PRESSED if lit else Skins.Kind.BUTTON, 32), rect)
 		# a soft white shine on the upper part of the key
-		draw_colored_polygon(IconBadge.rounded_points(Rect2(rect.position + Vector2(size_now * 0.16, size_now * 0.1), Vector2(size_now * 0.68, size_now * 0.22)), size_now * 0.11), Color(1, 1, 1, 0.3))
+		draw_colored_polygon(IconBadge.rounded_points(Rect2(rect.position + Vector2(size_now * 0.16, size_now * 0.1), Vector2(size_now * 0.68, size_now * 0.22)), size_now * 0.09), Color(1, 1, 1, 0.3))
 		# the chevron pointing the way
 		var tip := key_center + d * size_now * 0.17 - Vector2(0, 3.0)
 		var wing := d.orthogonal() * size_now * 0.2

@@ -30,6 +30,10 @@ const CACHE_PATH := "user://banner_height.cfg"
 ## The banner's height in pixels from the last run: used from the very first frame, so the layout is the same size
 ## whether or not an ad ever loads, and never shifts when the ad arrives.
 var _cached_px := 0
+## Window size the current banner was requested for. An anchored adaptive banner is sized for one window width, so when
+## the window changes (resize, split screen, foldable, density change) the banner is requested again for the new width.
+var _created_for := Vector2i.ZERO
+var _resize_check_pending := false
 
 
 ## Banners exist only on Android, with the real SDK (environment "test" or "production") and a banner unit id.
@@ -166,6 +170,7 @@ func _create_view() -> void:
 		_next_try = Time.get_ticks_msec() / 1000.0 + _retry_wait()
 		if _may_load():
 			_schedule_retry(_retry_wait())
+	_created_for = DisplayServer.window_get_size()
 	_view = AdView.new(AdConfig.banner_unit_id(), size, AdPosition.BOTTOM)
 	_view.ad_listener = listener
 	_view.hide() # stays invisible until a real ad has loaded and the menu is showing
@@ -230,3 +235,17 @@ func _on_resized() -> void:
 	if _view != null and state == State.LOADED:
 		_height_px = maxi(_view.get_height_in_pixels(), 0)
 	layout_changed.emit()
+	if _view != null and not _resize_check_pending and DisplayServer.window_get_size() != _created_for:
+		_resize_check_pending = true
+		get_tree().create_timer(0.7).timeout.connect(_renew_for_new_size)
+
+
+## The window is not changing any more: ask for a banner that fits the new width (and show the old one meanwhile).
+func _renew_for_new_size() -> void:
+	_resize_check_pending = false
+	if _view == null or DisplayServer.window_get_size() == _created_for:
+		return
+	print("Banner: window changed, requesting a banner for the new size")
+	_destroy_view()
+	state = State.IDLE
+	_apply()

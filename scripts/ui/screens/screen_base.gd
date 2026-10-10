@@ -20,6 +20,7 @@ var reserve_banner_space := false
 
 
 func _ready() -> void:
+	add_to_group(SafeArea.GROUP)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var margin := MarginContainer.new()
 	_margin = margin
@@ -57,6 +58,10 @@ func _ready() -> void:
 	_play_entrance()
 
 
+func on_safe_area_changed() -> void:
+	_update_margins()
+
+
 func _update_margins() -> void:
 	var inset := SafeArea.insets(self)
 	var side := SafeArea.side_margin(size.x, DS.MARGIN)
@@ -64,7 +69,7 @@ func _update_margins() -> void:
 	_margin.add_theme_constant_override("margin_right", int(side + inset.z))
 	_margin.add_theme_constant_override("margin_top", int(DS.MARGIN + inset.y))
 	var banner_space := Ads.banner_space(self) if reserve_banner_space else 0.0
-	_margin.add_theme_constant_override("margin_bottom", int(24.0 + inset.w + banner_space))
+	_margin.add_theme_constant_override("margin_bottom", int(24.0 + maxf(inset.w, SafeArea.MIN_BOTTOM) + banner_space))
 	if _bubble != null:
 		_bubble.offset_right = -(side + inset.z + 6.0)
 		_bubble.offset_top = DS.MARGIN + inset.y + 78.0
@@ -80,7 +85,7 @@ func set_header(title_text: String, show_coins: bool = true) -> void:
 	row.add_theme_constant_override("separation", DS.SPACE_MD)
 	_header.add_child(row)
 	if back_target != &"":
-		var back := UIKit.button("Back", DS.MUTED, Vector2(100, DS.BUTTON_SMALL), 24)
+		var back := UIKit.button("Back", DS.MUTED, Vector2(120, DS.TOUCH_MIN), 26)
 		back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		back.pressed.connect(go_back)
 		row.add_child(back)

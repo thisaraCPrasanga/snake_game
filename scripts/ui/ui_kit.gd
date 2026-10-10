@@ -49,7 +49,7 @@ static func _contrast_with_white(color: Color) -> float:
 static func button(text: String, color: Color = DS.PRIMARY, min_size: Vector2 = Vector2(520, DS.BUTTON_MAIN), font_size: int = 34, icon: StringName = &"") -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = min_size
+	b.custom_minimum_size = Vector2(maxf(min_size.x, DS.TOUCH_MIN), maxf(min_size.y, DS.TOUCH_MIN))
 	b.add_theme_font_override("font", DS.display_font())
 	b.add_theme_font_size_override("font_size", font_size)
 	apply_button_skin(b, color)

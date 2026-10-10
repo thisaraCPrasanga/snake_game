@@ -21,6 +21,7 @@ func _ready() -> void:
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
+	SafeArea.fit_overlay(center)
 	_card = UIKit.panel(DS.PRIMARY)
 	_card.custom_minimum_size = Vector2(560, 0)
 	center.add_child(_card)

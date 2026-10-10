@@ -37,7 +37,29 @@ const RADIUS_LG := 30
 # --- Component sizes -----------------------------------------------------------
 const BUTTON_PRIMARY := 112.0
 const BUTTON_MAIN := 88.0
-const BUTTON_SMALL := 64.0
+const BUTTON_SMALL := 96.0
+## Smallest tappable size in canvas units: 48 dp, but never below 96 units. On a 360 dp wide phone 1 dp = 2 units, so
+## 96 units is exactly 48 dp (about 55 dp on wider phones). On a narrower or denser-looking screen it grows with the
+## screen (see update_touch_min), so a thumb always gets about 48 dp.
+static var TOUCH_MIN := 96.0
+const TOUCH_MIN_BASE := 96.0
+const TOUCH_MIN_MAX := 128.0
+
+
+## Recomputes TOUCH_MIN from the real window: canvas units per dp = canvas width / (window pixels / density).
+static func update_touch_min(canvas: CanvasItem) -> void:
+	var window := Vector2(DisplayServer.window_get_size())
+	if window.x <= 0.0:
+		return
+	var density := maxf(0.75, float(DisplayServer.screen_get_dpi()) / 160.0)
+	var canvas_width := canvas.get_viewport().get_visible_rect().size.x
+	var units_per_dp := canvas_width / (window.x / density)
+	TOUCH_MIN = clampf(48.0 * units_per_dp, TOUCH_MIN_BASE, TOUCH_MIN_MAX)
+
+
+## How much bigger than the base sizes controls must be (1.0 on normal phones).
+static func touch_scale() -> float:
+	return TOUCH_MIN / TOUCH_MIN_BASE
 const ICON_SM := 28.0
 const ICON_MD := 44.0
 const ICON_LG := 72.0

@@ -26,6 +26,7 @@ var _score_tween: Tween
 
 
 func _ready() -> void:
+	add_to_group(SafeArea.GROUP)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var root := VBoxContainer.new()
@@ -40,7 +41,7 @@ func _ready() -> void:
 	add_child(root)
 
 	var row1 := HBoxContainer.new()
-	row1.custom_minimum_size = Vector2(0, 84)
+	row1.custom_minimum_size = Vector2(0, DS.TOUCH_MIN)
 	row1.add_theme_constant_override("separation", DS.SPACE_SM)
 	row1.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(row1)
@@ -70,7 +71,7 @@ func _ready() -> void:
 
 	# a small see-through round button: the game stays visible
 	_pause_button = Button.new()
-	_pause_button.custom_minimum_size = Vector2(64, 64)
+	_pause_button.custom_minimum_size = Vector2(DS.TOUCH_MIN, DS.TOUCH_MIN)
 	var glass := StyleBoxFlat.new()
 	glass.bg_color = Color(1, 1, 1, 0.5)
 	glass.set_corner_radius_all(32)
@@ -204,6 +205,15 @@ func _refresh_pill(world: GameWorld) -> void:
 				_pill.set_state("Arena changes", "in %ds" % seconds, DS.SECONDARY, 1.0 - clampf(seconds / 20.0, 0.0, 1.0), &"bolt", false, 0)
 			else:
 				_pill.set_state(str(world.mode["name"]), "Eat dots and grow!", DS.MUTED, 0.0, &"star", false, 0)
+
+
+func on_safe_area_changed() -> void:
+	if _root != null:
+		var inset := SafeArea.insets(self)
+		_root.offset_top = 10.0 + inset.y
+		_root.offset_left = -minf(336.0, size.x * 0.5 - 8.0 - inset.x)
+		_root.offset_right = -_root.offset_left
+		layout_changed.emit()
 
 
 func bottom_edge() -> float:

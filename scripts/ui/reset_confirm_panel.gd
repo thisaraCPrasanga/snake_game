@@ -34,6 +34,7 @@ func _build() -> void:
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
+	SafeArea.fit_overlay(center)
 	_card = UIKit.panel(DS.DANGER, DS.PANEL, true)
 	_card.custom_minimum_size = Vector2(minf(660.0, size.x - 32.0), 0)
 	center.add_child(_card)

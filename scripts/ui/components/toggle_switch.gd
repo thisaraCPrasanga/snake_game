@@ -17,7 +17,7 @@ func _init(initial: bool = false, accent: Color = DS.SUCCESS) -> void:
 	color = accent
 	value = initial
 	_knob = 1.0 if initial else 0.0
-	custom_minimum_size = Vector2(96, 52)
+	custom_minimum_size = Vector2(112, DS.TOUCH_MIN)
 	focus_mode = Control.FOCUS_ALL
 	size_flags_horizontal = Control.SIZE_SHRINK_END
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
