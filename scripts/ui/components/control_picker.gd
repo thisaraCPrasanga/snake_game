@@ -81,6 +81,7 @@ func _refresh(selected_index: int) -> void:
 		for state in ["normal", "hover", "pressed", "focus"]:
 			_tiles[i].add_theme_stylebox_override(state, Skins.box(_accent, kind, DS.RADIUS_LG))
 		_demos[i].active = selected
-		_names[i].add_theme_color_override("font_color", DS.TEXT if selected else DS.MUTED)
+		_names[i].add_theme_color_override("font_color", DS.TEXT_DARK if selected else DS.MUTED_DARK)
+		_names[i].add_theme_constant_override("outline_size", 0)
 	_caption.text = HINTS[selected_index]
-	_caption.add_theme_color_override("font_color", _accent.lerp(DS.TEXT, 0.45))
+	UIKit.adapt_text(_caption, DS.TEXT)

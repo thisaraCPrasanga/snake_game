@@ -7,8 +7,11 @@ var _list: VBoxContainer
 
 func build() -> void:
 	mascot_context = &"skills"
-	set_header("SKILLS")
-	var intro := UIKit.label("Use a skill in a run to practise it. Reach MASTER for the strongest version!", DS.FONT_SMALL, DS.MUTED)
+	set_header("My powers")
+	var guide := UIKit.label("Powers help you stay safe. Use them to make them stronger.", 24, DS.TEXT)
+	guide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(guide)
+	var intro := UIKit.label("Upgrades cost coins. Playing also helps you practise!", DS.FONT_SMALL, DS.MUTED)
 	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(intro)
 	_list = VBoxContainer.new()
@@ -54,7 +57,7 @@ func _make_card(id: StringName) -> Control:
 	head.add_theme_constant_override("separation", DS.SPACE_SM)
 	body.add_child(head)
 	head.add_child(UIKit.title(str(def["name"]), DS.FONT_BODY + 2, DS.TEXT, HORIZONTAL_ALIGNMENT_LEFT))
-	var chip := Chip.new("LV %d  %s" % [level, SkillMastery.LEVEL_NAMES[level - 1]], color, &"star" if master else &"")
+	var chip := Chip.new("Level %d" % level, color, &"star" if master else &"")
 	chip.font_size = 17
 	chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(chip)
@@ -64,15 +67,16 @@ func _make_card(id: StringName) -> Control:
 	body.add_child(bar)
 	var counter := "MASTERED!" if master else "%d / %d practice uses" % [int(progress["points"]), int(progress["next"])]
 	body.add_child(UIKit.label(counter, DS.FONT_TINY + 2, DS.MUTED, HORIZONTAL_ALIGNMENT_LEFT))
-	var now := UIKit.label(SkillMastery.describe(id, level), DS.FONT_SMALL, DS.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+	var meaning := UIKit.label(str(def["desc"]), 24, DS.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+	meaning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(meaning)
+	var now := UIKit.label(SkillMastery.describe(id, level), DS.FONT_SMALL, DS.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
 	now.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(now)
 	if not master:
-		var next := UIKit.label("Next: " + SkillMastery.describe(id, level + 1), DS.FONT_TINY + 3, color, HORIZONTAL_ALIGNMENT_LEFT)
-		next.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		body.add_child(next)
+
 		var cost := SkillMastery.train_cost(id)
-		var train := UIKit.button("TRAIN  %d" % cost, DS.GOLD, Vector2(0, 60), 22)
+		var train := UIKit.button("Upgrade: %d coins" % cost, DS.GOLD, Vector2(0, 60), 22)
 		train.disabled = int(Save.profile["coins"]) < cost
 		train.pressed.connect(func() -> void: _on_train(id, train))
 		body.add_child(train)

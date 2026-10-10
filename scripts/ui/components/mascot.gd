@@ -154,7 +154,7 @@ func _draw() -> void:
 		var pos: Vector2 = sparkle["pos"] + sparkle["dir"] * t
 		Gfx.star(self, pos, 10.0 * (1.0 - t) + 2.0, 3.0, 4, _time * 3.0, Color(DS.WARNING, 1.0 - t))
 	if _speech_time > 0.0:
-		_draw_speech(origin + Vector2(70.0, -(head_height + 42.0)))
+		_draw_speech(origin + Vector2(104.0, -(head_height + 8.0)))
 
 
 func _draw_ellipse(center: Vector2, rx: float, ry: float, color: Color) -> void:
@@ -193,6 +193,7 @@ func _draw_head(center: Vector2, sx: float, sy: float) -> void:
 	draw_circle(Vector2(-18, -26), 26.0, Color(1, 1, 1, 0.18))
 	draw_circle(Vector2(-24, -34), 8.0, Color(1, 1, 1, 0.55))
 	draw_circle(Vector2(0, 22), 36.0, Color(belly, 0.55))
+	_draw_sprout(radius)
 	# Blush cheeks.
 	for side in [-1.0, 1.0]:
 		draw_circle(Vector2(38.0 * side, 14.0), 11.0, Color("#ff8fb8", 0.55))
@@ -203,6 +204,24 @@ func _draw_head(center: Vector2, sx: float, sy: float) -> void:
 	if mood == Mood.SLEEPY:
 		var z := fposmod(_time, 1.6) / 1.6
 		draw_string(DS.display_font(), center + Vector2(54 + z * 16, -40 - z * 36), "z", HORIZONTAL_ALIGNMENT_LEFT, -1, int(22 + z * 12), Color(1, 1, 1, 1.0 - z))
+
+
+## A tiny two-leaf sprout growing from the top of the head.
+func _draw_sprout(radius: float) -> void:
+	var base := Vector2(0.0, -radius + 4.0)
+	var stem_top := base + Vector2(0.0, -17.0)
+	draw_line(base, stem_top, Color("#3cae5d"), 4.5, true)
+	for side in [-1.0, 1.0]:
+		var leaf := PackedVector2Array()
+		for i in 9:
+			var t := i / 8.0
+			var along := Vector2(side * 25.0, -12.0) * t
+			leaf.append(stem_top + along + Vector2(0.0, -sin(t * PI) * 9.0))
+		for i in 9:
+			var t := 1.0 - i / 8.0
+			var along := Vector2(side * 25.0, -12.0) * t
+			leaf.append(stem_top + along + Vector2(0.0, sin(t * PI) * 5.0))
+		draw_colored_polygon(leaf, Color("#6be28c") if side < 0.0 else Color("#4fcf74"))
 
 
 func _draw_eye(pos: Vector2) -> void:
@@ -255,12 +274,16 @@ func _draw_mouth() -> void:
 
 func _draw_speech(anchor: Vector2) -> void:
 	var font := DS.display_font()
-	var width := font.get_string_size(_speech, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 40.0
+	var width := font.get_string_size(_speech, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 44.0
 	var fade := minf(1.0, minf(_speech_time / 0.25, (_speech_total - _speech_time) / 0.15 + 0.01))
 	var pop := 1.0 + 0.1 * sin(_speech_time * 12.0) * clampf(_speech_time - (_speech_total - 0.6), 0.0, 1.0)
-	var rect := Rect2(Vector2(minf(anchor.x, size.x - width - 4.0), maxf(2.0, anchor.y - 44.0)), Vector2(width, 44.0))
+	var rect := Rect2(Vector2(minf(anchor.x, size.x + 150.0 - width), anchor.y - 44.0), Vector2(width, 48.0))
 	draw_set_transform(rect.get_center(), 0.0, Vector2(pop, pop))
 	var local := Rect2(-rect.size * 0.5, rect.size)
-	draw_style_box(Skins.box(DS.ACCENT, Skins.Kind.PILL, 22), local)
-	draw_string(font, Vector2(-width * 0.5 + 20.0, 8.0), _speech, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(DS.TEXT, clampf(fade, 0.0, 1.0)))
+	var alpha := clampf(fade, 0.0, 1.0)
+	# a cream speech bubble with an orange rim and a little tail pointing at the mascot; dark text on it
+	var tail := PackedVector2Array([local.position + Vector2(-8.0, local.size.y * 0.62), local.position + Vector2(10.0, local.size.y * 0.42), local.position + Vector2(14.0, local.size.y * 0.78)])
+	draw_colored_polygon(tail, Color(DS.BORDER, alpha))
+	draw_style_box(Skins.box(DS.BORDER, Skins.Kind.GLASS, 24), local)
+	draw_string(font, Vector2(-width * 0.5 + 22.0, 8.0), _speech, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(DS.TEXT_DARK, alpha))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

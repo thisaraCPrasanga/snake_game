@@ -146,7 +146,7 @@ func _draw_body(canvas: CanvasItem, tint: Color, time: float) -> void:
 	if points.size() == 1:
 		points.append(points[0] + Vector2(0.1, 0.0))
 	var rage := 0.5 + 0.5 * sin(time * (6.0 + phase * 4.0))
-	if Gfx.glow_enabled:
+	if Gfx.glowing():
 		canvas.draw_polyline(points, Color(tint, 0.14), 76.0)
 	canvas.draw_polyline(points, tint.darkened(0.55), 58.0, Gfx.antialias)
 	canvas.draw_polyline(points, tint.lerp(Config.RED, rage * 0.35 * phase), 32.0, Gfx.antialias)

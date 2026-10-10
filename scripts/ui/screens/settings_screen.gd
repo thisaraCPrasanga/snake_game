@@ -12,7 +12,7 @@ var _reset_button: Button
 
 func build() -> void:
 	mascot_context = &"settings"
-	set_header("SETTINGS", false)
+	set_header("Settings", false)
 	var settings: Dictionary = Save.settings
 
 	# --- How hard is the game? -----------------------------------------------------------------

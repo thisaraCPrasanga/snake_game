@@ -13,6 +13,7 @@ var _combo_label: Label
 var _combo_bar: NeonBar
 var _energy_bar: NeonBar
 var _energy_icon: IconRect
+var _energy_box: HBoxContainer
 var _pill: ShiftPill
 var _lives: LivesIndicator
 var _pause_button: Button
@@ -61,7 +62,7 @@ func _ready() -> void:
 	_score_label = UIKit.label("0", 52, DS.TEXT, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_score_label.resized.connect(func() -> void: _score_label.pivot_offset = Vector2(0, _score_label.size.y * 0.5))
 	score_box.add_child(_score_label)
-	_best_label = UIKit.label("BEST 0", DS.FONT_TINY + 1, DS.WARNING, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_best_label = UIKit.label("BEST 0", DS.FONT_TINY + 1, Color("#fff0a0"), HORIZONTAL_ALIGNMENT_LEFT, true)
 	score_box.add_child(_best_label)
 
 	_pill = ShiftPill.new()
@@ -71,7 +72,7 @@ func _ready() -> void:
 	_pause_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_pause_button.focus_mode = Control.FOCUS_NONE
 	_pause_button.pressed.connect(func() -> void: pause_pressed.emit())
-	UIKit.center_icon(_pause_button, &"pause", DS.TEXT, 34.0)
+	UIKit.center_icon(_pause_button, &"pause", DS.TEXT_DARK, 34.0)
 	row1.add_child(_pause_button)
 
 	var row2 := HBoxContainer.new()
@@ -81,6 +82,7 @@ func _ready() -> void:
 	root.add_child(row2)
 
 	var energy_box := HBoxContainer.new()
+	_energy_box = energy_box
 	energy_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	energy_box.add_theme_constant_override("separation", 8)
 	energy_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -88,6 +90,7 @@ func _ready() -> void:
 	_energy_icon = IconRect.new(&"bolt", DS.WARNING, 28.0)
 	_energy_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	energy_box.add_child(_energy_icon)
+	energy_box.add_child(UIKit.label("Power", 20, Color("#fff0a0"), HORIZONTAL_ALIGNMENT_LEFT))
 	_energy_bar = NeonBar.new(DS.WARNING, 14.0)
 	_energy_bar.segments = 5
 	_energy_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -99,7 +102,7 @@ func _ready() -> void:
 	combo_box.add_theme_constant_override("separation", 2)
 	combo_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row2.add_child(combo_box)
-	_combo_label = UIKit.label("", 24, DS.ACCENT, HORIZONTAL_ALIGNMENT_CENTER, true)
+	_combo_label = UIKit.label("", 24, Color("#ffe0ec"), HORIZONTAL_ALIGNMENT_CENTER, true)
 	combo_box.add_child(_combo_label)
 	_combo_bar = NeonBar.new(DS.ACCENT, 7.0)
 	combo_box.add_child(_combo_bar)
@@ -113,7 +116,7 @@ func _ready() -> void:
 	var length_icon := IconRect.new(&"length", DS.SUCCESS, 28.0)
 	length_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	length_box.add_child(length_icon)
-	_length_label = UIKit.label("4", 28, DS.SUCCESS, HORIZONTAL_ALIGNMENT_RIGHT, true)
+	_length_label = UIKit.label("4", 28, Color("#e4ffd2"), HORIZONTAL_ALIGNMENT_RIGHT, true)
 	length_box.add_child(_length_label)
 
 
@@ -124,6 +127,7 @@ func setup(world: GameWorld, best_score: int) -> void:
 	_last_length = -1
 	_lives.visible = world.max_lives > 1
 	var energy_visible := bool(world.mode["powerups"])
+	_energy_box.visible = energy_visible
 	_energy_icon.icon = &"bolt" if energy_visible else &"star"
 	_energy_icon.color = DS.WARNING if energy_visible else DS.SUCCESS
 	_energy_bar.fill_color = DS.WARNING if energy_visible else DS.SUCCESS
@@ -143,7 +147,7 @@ func refresh(world: GameWorld) -> void:
 		_score_label.text = Config.format_number(world.score)
 		if world.score > _best and _best > 0:
 			_best_label.text = "NEW BEST!"
-			_best_label.add_theme_color_override("font_color", DS.SUCCESS)
+			_best_label.add_theme_color_override("font_color", Color("#e4ffd2"))
 	var length := world.player.length
 	if length != _last_length:
 		_last_length = length
@@ -178,16 +182,16 @@ func _refresh_pill(world: GameWorld) -> void:
 	var shifts := world.shifts
 	match shifts.state:
 		ShiftManager.State.WARNING:
-			_pill.set_state("SHIFT INCOMING", shifts.current.display_name, shifts.current.color, shifts.phase_fraction(), &"bolt", true, 0)
+			_pill.set_state("Change coming!", shifts.current.display_name, shifts.current.color, shifts.phase_fraction(), &"bolt", true, 0)
 		ShiftManager.State.ACTIVE:
 			var left := int(ceilf(shifts.current.duration - shifts.current.elapsed))
 			_pill.set_state(shifts.current.display_name, "%ds remaining" % left, shifts.current.color, shifts.phase_fraction(), &"bolt", false, 0)
 		_:
 			if shifts.enabled:
 				var seconds := ceili(shifts.seconds_to_next())
-				_pill.set_state("NEXT SHIFT", "in %ds" % seconds, DS.SECONDARY, 1.0 - clampf(seconds / 20.0, 0.0, 1.0), &"bolt", false, 0)
+				_pill.set_state("Arena changes", "in %ds" % seconds, DS.SECONDARY, 1.0 - clampf(seconds / 20.0, 0.0, 1.0), &"bolt", false, 0)
 			else:
-				_pill.set_state(str(world.mode["name"]), "no shifts - pure skill", DS.MUTED, 0.0, &"star", false, 0)
+				_pill.set_state(str(world.mode["name"]), "Eat dots and grow!", DS.MUTED, 0.0, &"star", false, 0)
 
 
 func bottom_edge() -> float:

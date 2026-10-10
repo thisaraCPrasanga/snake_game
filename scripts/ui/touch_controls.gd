@@ -99,9 +99,10 @@ func press_feedback(key: String) -> void:
 
 func hit_test(viewport_pos: Vector2) -> Dictionary:
 	var pos := get_global_transform_with_canvas().affine_inverse() * viewport_pos
-	for i in 2:
-		if Rect2(_slot_centers[i] - Vector2.ONE * SLOT * 0.5, Vector2.ONE * SLOT).grow(8.0).has_point(pos):
-			return {"type": "slot", "index": i}
+	if world != null and bool(world.mode.get("powerups", false)):
+		for i in 2:
+			if Rect2(_slot_centers[i] - Vector2.ONE * SLOT * 0.5, Vector2.ONE * SLOT).grow(8.0).has_point(pos):
+				return {"type": "slot", "index": i}
 	if world != null and not world.abilities.special.is_empty():
 		if pos.distance_to(_special_center) <= SPECIAL * 0.5 + 16.0:
 			return {"type": "special"}
@@ -149,8 +150,9 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if world == null:
 		return
-	for i in 2:
-		_draw_slot(i)
+	if bool(world.mode.get("powerups", false)):
+		for i in 2:
+			_draw_slot(i)
 	if not world.abilities.special.is_empty():
 		_draw_special()
 	if show_dpad:
@@ -167,7 +169,7 @@ func _draw_slot(index: int) -> void:
 	var radius := 50.0 * (1.0 + 0.22 * sin(gain / 0.35 * PI)) * (0.94 if pressed else 1.0)
 	if id == &"":
 		_draw_dashed_ring(center, radius, Color(DS.MUTED, 0.5))
-		draw_string(DS.display_font(), center + Vector2(-50, 6), "EMPTY", HORIZONTAL_ALIGNMENT_CENTER, 100, 15, Color(DS.MUTED, 0.65))
+		draw_string(DS.display_font(), center + Vector2(-50, 6), "Eat dots", HORIZONTAL_ALIGNMENT_CENTER, 100, 19, DS.MUTED)
 	else:
 		var def := GameData.by_id("powerups", id)
 		var color := GameData.color_of(def, "color")

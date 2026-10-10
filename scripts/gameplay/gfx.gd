@@ -4,26 +4,44 @@ extends RefCounted
 
 static var antialias := true
 static var glow_enabled := true
+## The bright "meadow" look: no neon glow, soft dark outlines instead (set by the arena when its theme asks for it).
+static var candy := false
+
+
+## Draws `draw_call` a few times, nudged in four directions, in a dark colour: a cheap outline for the bright look.
+static func outline_pass(canvas: CanvasItem, draw_call: Callable) -> void:
+	for offset: Vector2 in [Vector2(2.5, 1.0), Vector2(-2.5, 1.0), Vector2(0.0, 3.5), Vector2(0.0, -2.0)]:
+		canvas.draw_set_transform(offset, 0.0, Vector2.ONE)
+		draw_call.call()
+	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+static func glowing() -> bool:
+	return glow_enabled and not candy
 
 
 static func glow_circle(canvas: CanvasItem, pos: Vector2, radius: float, color: Color, strength: float = 0.28) -> void:
-	if glow_enabled:
+	if glowing():
 		canvas.draw_circle(pos, radius * 2.1, Color(color, strength * 0.45))
 		canvas.draw_circle(pos, radius * 1.5, Color(color, strength))
+	elif candy:
+		canvas.draw_circle(pos + Vector2(0, 1.5), radius + 3.0, Color(0.03, 0.1, 0.18, 0.7 * color.a))
 	canvas.draw_circle(pos, radius, color)
 
 
 static func glow_rect(canvas: CanvasItem, rect: Rect2, color: Color, strength: float = 0.25) -> void:
-	if glow_enabled:
+	if glowing():
 		canvas.draw_rect(rect.grow(5.0), Color(color, strength * 0.45))
 		canvas.draw_rect(rect.grow(2.5), Color(color, strength))
+	elif candy:
+		canvas.draw_rect(rect.grow(3.0), Color(0.03, 0.1, 0.18, 0.7 * color.a))
 	canvas.draw_rect(rect, color)
 
 
 static func polyline(canvas: CanvasItem, points: PackedVector2Array, color: Color, width: float, glow: bool = true) -> void:
 	if points.size() < 2:
 		return
-	if glow and glow_enabled:
+	if glow and glowing():
 		canvas.draw_polyline(points, Color(color, 0.14), width * 2.0)
 		canvas.draw_polyline(points, Color(color, 0.22), width * 1.4)
 	canvas.draw_polyline(points, color, width, antialias)

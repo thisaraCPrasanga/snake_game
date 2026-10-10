@@ -14,7 +14,10 @@ var _toast: Label
 
 func build() -> void:
 	mascot_context = &"missions"
-	set_header("MISSIONS")
+	set_header("Little goals")
+	var guide := UIKit.label("Finish a goal while playing, then collect your gift.", 24, DS.TEXT)
+	guide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(guide)
 	_tabs = Segmented.new(_tab_labels(), 0, DS.ORANGE_ACCENT)
 	_tabs.selected_changed.connect(func(i: int) -> void:
 		_pool = "daily" if i == 0 else "regular"
@@ -109,7 +112,7 @@ func _make_card(entry: Dictionary) -> Control:
 	filler.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	reward_row.add_child(filler)
 	if not claimed:
-		var claim := UIKit.button("CLAIM", DS.SUCCESS, Vector2(170, 56), 24)
+		var claim := UIKit.button("Get gift", DS.SUCCESS, Vector2(170, 56), 24)
 		claim.disabled = not done
 		if done:
 			UIFx.pulse(claim, 0.8, 1.2)

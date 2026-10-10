@@ -61,6 +61,9 @@ func _draw() -> void:
 		var text := options[i]
 		var font_size := 21 if text.length() < 10 else 17
 		var text_width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-		draw_string(font, Vector2(rect.position.x + (rect.size.x - text_width) * 0.5, size.y * 0.5 + font_size * 0.35), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, DS.INK if active else DS.MUTED)
+		var text_at := Vector2(rect.position.x + (rect.size.x - text_width) * 0.5, size.y * 0.5 + font_size * 0.35)
+		if active:
+			draw_string_outline(font, text_at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 8, color.darkened(0.6))
+		draw_string(font, text_at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color.WHITE if active else DS.MUTED_DARK)
 	if has_focus():
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.4), false, 2.0)

@@ -1,6 +1,6 @@
 class_name ResultPanel
 extends Control
-## "RUN COMPLETE" screen: animated score, best-score comparison, stats, rewards and XP progress.
+## "Well played!" screen: animated score, best-score comparison, stats, rewards and XP progress.
 
 signal retry_pressed
 signal menu_pressed
@@ -23,7 +23,7 @@ var _xp_bar: NeonBar
 func present(stats: RunStats, mode_name: String, world_name: String, best_before: int, level_before: int, progress_before: float, next_goal: String, missions_ready: int) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0.03, 0.86)
+	dim.color = DS.DIM
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 	var scroll := ScrollContainer.new()
@@ -55,7 +55,7 @@ func present(stats: RunStats, mode_name: String, world_name: String, best_before
 		if is_instance_valid(mascot):
 			mascot.say("New record!!" if stats.new_best else ("You did it!" if stats.victory else ("Oops... again?" if stats.time < 20.0 else "Nice run!")), 3.0)
 			Audio.play(&"giggle" if (stats.new_best or stats.victory) else &"boop", 1.0, -4.0))
-	sections.append(_title_row(title_override if title_override != "" else ("VICTORY" if stats.victory else "RUN COMPLETE"), accent))
+	sections.append(_title_row(title_override if title_override != "" else ("VICTORY" if stats.victory else "Well played!"), accent))
 	var level_text := "" if stats.tier == 1 else "  -  %s" % Difficulty.NAMES[stats.tier]
 	sections.append(UIKit.label("%s  -  %s%s" % [mode_name, world_name, level_text], DS.FONT_SMALL, DS.MUTED))
 	var score_label := UIKit.title("0", 92, DS.TEXT)
@@ -74,25 +74,25 @@ func present(stats: RunStats, mode_name: String, world_name: String, best_before
 	if portal_offer:
 		sections.append(_portal_strip())
 	if dna_gained > 0:
-		sections.append(UIKit.title("+%d DNA FRAGMENT  (%d / %d)" % [dna_gained, DnaManager.fragments(), DnaManager.required()], DS.FONT_BODY, DS.SUCCESS))
+		sections.append(UIKit.title("+%d puzzle piece (%d / %d)" % [dna_gained, DnaManager.fragments(), DnaManager.required()], DS.FONT_BODY, DS.SUCCESS))
 	if stats.revives > 0:
 		sections.append(UIKit.label("Continues used: %d" % stats.revives, DS.FONT_SMALL, DS.MUTED))
 	if stats.leveled_up > 0:
 		sections.append(UIKit.title("LEVEL UP!  LV %d" % int(Save.profile["level"]), DS.FONT_H2, DS.SECONDARY))
 	if missions_ready > 0:
-		sections.append(UIKit.label("%d mission(s) ready to claim" % missions_ready, DS.FONT_SMALL, DS.SUCCESS))
+		sections.append(UIKit.label("%d little goal gifts are ready!" % missions_ready, DS.FONT_SMALL, DS.SUCCESS))
 	if next_goal != "":
 		sections.append(UIKit.label(next_goal, DS.FONT_TINY + 3, DS.MUTED))
 	if stats.tier > 0 and stats.time < 20.0 and not stats.victory and not (stats.mode_id in ["daily", "portal"]):
 		sections.append(_easier_strip())
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", DS.SPACE_SM)
-	var retry := UIKit.primary_button("RETRY", DS.SUCCESS, &"play")
+	var retry := UIKit.primary_button("Play again", DS.SUCCESS, &"play")
 	retry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	retry.size_flags_stretch_ratio = 2.0
 	retry.pressed.connect(func() -> void: retry_pressed.emit())
 	buttons.add_child(retry)
-	var menu := UIKit.button("MENU", DS.MUTED, Vector2(0, DS.BUTTON_PRIMARY), 30, &"back")
+	var menu := UIKit.button("Home", DS.MUTED, Vector2(0, DS.BUTTON_PRIMARY), 30)
 	menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	menu.pressed.connect(func() -> void: menu_pressed.emit())
 	buttons.add_child(menu)

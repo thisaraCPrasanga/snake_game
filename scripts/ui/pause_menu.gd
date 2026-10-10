@@ -15,7 +15,7 @@ var _time_chip: Chip
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0.03, 0.78)
+	dim.color = DS.DIM
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 	var center := CenterContainer.new()
@@ -27,7 +27,7 @@ func _ready() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", DS.SPACE_MD)
 	_card.add_child(box)
-	box.add_child(UIKit.title("PAUSED", 72, DS.PRIMARY))
+	box.add_child(UIKit.title("Taking a break", 44, DS.PRIMARY))
 
 	var chips := HBoxContainer.new()
 	chips.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -40,13 +40,13 @@ func _ready() -> void:
 		chip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		chips.add_child(chip)
 
-	var resume := UIKit.primary_button("RESUME", DS.SUCCESS, &"play")
+	var resume := UIKit.primary_button("Keep playing", DS.SUCCESS, &"play")
 	resume.pressed.connect(func() -> void: resume_pressed.emit())
 	box.add_child(resume)
-	var restart := UIKit.button("RESTART", DS.MUTED, Vector2(0, DS.BUTTON_MAIN - 8), 30, &"xp")
+	var restart := UIKit.button("Start again", DS.MUTED, Vector2(0, DS.BUTTON_MAIN - 8), 30, &"xp")
 	restart.pressed.connect(func() -> void: restart_pressed.emit())
 	box.add_child(restart)
-	var menu := UIKit.button("MAIN MENU", DS.MUTED, Vector2(0, DS.BUTTON_MAIN - 8), 30, &"back")
+	var menu := UIKit.button("Go home", DS.MUTED, Vector2(0, DS.BUTTON_MAIN - 8), 30, &"back")
 	menu.pressed.connect(func() -> void: menu_pressed.emit())
 	box.add_child(menu)
 

@@ -71,6 +71,7 @@ func start(mode_id: String) -> void:
 		theme_id = str(world_def.get("theme", "neon_city"))
 	var theme_def := GameData.by_id("themes", theme_id)
 	_backdrop.set_theme_def(theme_def)
+	_backdrop.candy = str(theme_def.get("decor", "")) == "meadow"
 	_backdrop.dim = 0.7
 	_seed = -1
 	if bool(mode.get("seeded", false)):
@@ -156,8 +157,8 @@ func _build_scene() -> void:
 
 	_banner = ShiftBanner.new()
 	_banner.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	_banner.offset_top = 300
-	_banner.offset_bottom = 450
+	_banner.offset_top = 176
+	_banner.offset_bottom = 272
 	_banner.visible = false
 	add_child(_banner)
 
@@ -242,7 +243,7 @@ func _on_flash(color: Color, alpha: float) -> void:
 
 func _on_shift_warning(shift: Shift) -> void:
 	Audio.play(&"shift_warning")
-	_show_banner("SHIFT INCOMING", shift.display_name, shift.color, shift.warning_time, true)
+	_show_banner("Here comes a change!", shift.hint, shift.color, shift.warning_time, true)
 
 
 func _on_shift_started(shift: Shift) -> void:
@@ -255,7 +256,7 @@ func _on_shift_started(shift: Shift) -> void:
 
 func _on_boss_started(boss: Boss) -> void:
 	Audio.play_music(&"boss")
-	_show_banner(boss.display_name, "Collect gold charges, then ram it", boss.color, 3.0, false, &"kills")
+	_show_banner(boss.display_name, "Eat gold dots, then bump the big snake!", boss.color, 3.0, false, &"kills")
 
 
 func _on_boss_defeated(boss: Boss) -> void:
@@ -297,11 +298,11 @@ func _on_timed_out() -> void:
 ## "How do I steer?" card for the first runs: a looping demo of the chosen control style and one plain sentence.
 func _build_hint() -> Control:
 	var control := clampi(int(Save.settings["control"]), 0, 2)
-	var sentences: Array[String] = ["SWIPE ANYWHERE TO TURN", "TAP THE ARROWS TO TURN", "SWIPE OR TAP THE ARROWS"]
+	var sentences: Array[String] = ["Swipe to turn", "Tap arrows to turn", "Swipe or tap arrows"]
 	var on_pc := OS.has_feature("pc") and not preview_mobile_hint
 	var text := sentences[control]
 	if on_pc:
-		text = "ARROW KEYS OR WASD TO TURN"
+		text = "Arrow keys to turn"
 	var box := VBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	box.anchor_left = 0.5

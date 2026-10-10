@@ -13,6 +13,12 @@ var calm := false:
 		calm = v
 		queue_redraw()
 
+## The bright candy sky (menus, and the meadow arena). Other worlds keep their own dark look.
+var candy := false:
+	set(v):
+		candy = v
+		queue_redraw()
+
 var show_snake := false:
 	set(v):
 		show_snake = v
@@ -25,6 +31,8 @@ var _grid := Color("#1a2660")
 var _decor := "skyline"
 var _decor_color := Color("#1a1a55")
 var _accent := Config.CYAN
+var _hill_back := Color("#7edc5c")
+var _hill_front := Color("#58c83e")
 var _time := 0.0
 var _buildings: Array[Vector3] = []
 var _motes: Array[Vector4] = []
@@ -52,6 +60,8 @@ func set_theme_def(theme_def: Dictionary) -> void:
 	_grid = GameData.color_of(theme_def, "grid")
 	_decor = str(theme_def.get("decor", "skyline"))
 	_decor_color = GameData.color_of(theme_def, "decor_color")
+	_hill_back = GameData.color_of(theme_def, "hill_back", Color("#7edc5c"))
+	_hill_front = GameData.color_of(theme_def, "hill_front", Color("#58c83e"))
 	_accent = GameData.color_of(theme_def, "border")
 	queue_redraw()
 
@@ -66,6 +76,9 @@ func _draw() -> void:
 	var s := size
 	if s.x < 1.0:
 		return
+	if candy:
+		_draw_candy(s)
+		return
 	if calm:
 		_draw_calm(s)
 		return
@@ -77,6 +90,40 @@ func _draw() -> void:
 	_draw_floor(s, horizon)
 	if show_snake:
 		_draw_menu_snake(s)
+
+
+func _draw_candy(s: Vector2) -> void:
+	# Bright "candy" sky: a blue gradient, a warm sun glow, drifting clouds and soft green hills.
+	var top := _top
+	var bottom := _bottom
+	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(s.x, 0), s, Vector2(0, s.y)]), PackedColorArray([top, top, bottom, bottom]))
+	for ring in 5:
+		draw_circle(Vector2(s.x * 0.82, s.y * 0.12), s.x * (0.5 - ring * 0.08), Color(1.0, 0.95, 0.6, 0.05))
+	# soft rays from the sun
+	for ray in 6:
+		var angle := 1.9 + ray * 0.28 + sin(_time * 0.15 + ray) * 0.02
+		var from := Vector2(s.x * 0.82, s.y * 0.12)
+		var left := from + Vector2.from_angle(angle - 0.06) * s.y
+		var right := from + Vector2.from_angle(angle + 0.06) * s.y
+		draw_colored_polygon(PackedVector2Array([from, left, right]), Color(1, 1, 1, 0.045))
+	# clouds
+	for i in 6:
+		var m: Vector4 = _motes[i]
+		var speed := 6.0 + m.w * 3.0
+		var x := fposmod(m.x * s.x * 1.4 + _time * speed, s.x * 1.5) - s.x * 0.25
+		var y := s.y * (0.05 + 0.2 * m.y)
+		_draw_cloud(Vector2(x, y), 40.0 + 30.0 * m.z, 0.55 + 0.2 * m.z)
+	# rolling green hills along the bottom
+	var hill_back := _hill_back
+	var hill_front := _hill_front
+	draw_circle(Vector2(s.x * 0.15, s.y * 1.12), s.x * 0.55, hill_back)
+	draw_circle(Vector2(s.x * 0.88, s.y * 1.16), s.x * 0.62, hill_back)
+	draw_circle(Vector2(s.x * 0.5, s.y * 1.25), s.x * 0.8, hill_front)
+	# a few twinkles
+	for i in 8:
+		var m: Vector4 = _motes[10 + i]
+		var pulse := 0.5 + 0.5 * sin(_time * 1.6 + m.x * 12.0)
+		Gfx.star(self, Vector2(m.x * s.x, m.y * s.y * 0.6), 5.0 + 5.0 * pulse, 2.0, 4, _time * 0.3 + m.x, Color(1, 1, 1, 0.35 + 0.45 * pulse))
 
 
 func _draw_calm(s: Vector2) -> void:
@@ -115,6 +162,16 @@ func _draw_calm(s: Vector2) -> void:
 		var radius := 6.0 + m.w * 4.0
 		draw_circle(pos, radius, Color(1, 1, 1, 0.05))
 		draw_arc(pos, radius * 0.62, PI * 1.15, PI * 1.55, 6, Color(1, 1, 1, 0.35), 2.0, true)
+
+
+func _draw_cloud(at: Vector2, scale_size: float, alpha: float) -> void:
+	var white := Color(1, 1, 1, alpha)
+	draw_circle(at + Vector2(-scale_size * 0.55, 0), scale_size * 0.42, white)
+	draw_circle(at + Vector2(0, -scale_size * 0.22), scale_size * 0.58, white)
+	draw_circle(at + Vector2(scale_size * 0.6, 0), scale_size * 0.45, white)
+	draw_rect(Rect2(at + Vector2(-scale_size * 0.55, 0), Vector2(scale_size * 1.15, scale_size * 0.42)), white)
+	draw_circle(at + Vector2(-scale_size * 0.55, scale_size * 0.21), scale_size * 0.21, white)
+	draw_circle(at + Vector2(scale_size * 0.6, scale_size * 0.21), scale_size * 0.24, white)
 
 
 ## A big, soft, sleepy snake gliding behind the menu (flat shapes, no glow).

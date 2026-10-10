@@ -12,7 +12,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	await get_tree().create_timer(0.8).timeout
-	var order := [&"settings", &"menu", &"missions", &"menu", &"snakes", &"collection", &"modes", &"menu", &"play", &"menu"]
+	var order := [&"settings", &"help", &"skills", &"menu", &"missions", &"menu", &"snakes", &"collection", &"modes", &"menu", &"play", &"menu"]
 	for round in 4:
 		for screen: StringName in order:
 			_main.go(screen, {"mode": "survival"})

@@ -27,10 +27,22 @@ var _font: Font = DS.display_font()
 var _quality := 2
 var _map: ArenaMap
 var _happy := 0.0
+## Bright meadow look (themes with decor "meadow"): checkered grass, flowers, a wooden fence and bushes.
+var _candy := false
+var _flowers: Array[Vector2] = []
+var _tufts: Array[Vector2] = []
+var _decor_ready := false
+var _bush_dark := Color("#2f9a2a")
+var _bush_light := Color("#43b836")
 
 
 func configure(theme: Dictionary, skin: Dictionary, trail: Dictionary, quality: int) -> void:
 	_theme = theme
+	_candy = str(theme.get("decor", "")) == "meadow"
+	_bush_light = GameData.color_of(theme, "hill_front", Color("#43b836"))
+	_bush_dark = _bush_light.darkened(0.25)
+	Gfx.candy = _candy
+	_decor_ready = false
 	_skin = skin
 	_trail = trail
 	_quality = quality
@@ -126,7 +138,10 @@ func _draw() -> void:
 		return
 	for rect in _map.floor_rects:
 		draw_rect(rect, _bg)
-	draw_multiline(_map.grid_lines, Color(_grid_color, 0.55), 1.0)
+	if _candy:
+		_draw_meadow()
+	else:
+		draw_multiline(_map.grid_lines, Color(_grid_color, 0.55), 1.0)
 	_draw_solids()
 	if world == null:
 		return
@@ -149,12 +164,34 @@ func _draw() -> void:
 
 
 func _draw_border(_size: Vector2) -> void:
+	if _candy:
+		draw_multiline(_map.border_lines, Color("#7a3f17"), 13.0)
+		draw_multiline(_map.border_lines, _border, 9.0)
+		draw_multiline(_map.border_lines, Color(1.0, 0.86, 0.6, 0.9), 3.0)
+		return
 	draw_multiline(_map.border_lines, Color(_border, 0.10), 10.0)
 	draw_multiline(_map.border_lines, Color(_border, 0.85), 4.0)
 
 
 ## Solid obstacles inside the shape (buildings, trees, chips): tinted blocks with little lit windows.
 func _draw_solids() -> void:
+	if _candy:
+		for cell in _map.solid_cells:
+			var center := Config.cell_center(Vector2(cell))
+			var rock := PackedVector2Array()
+			for k in 10:
+				var angle := k * TAU / 10.0
+				rock.append(center + Vector2(cos(angle) * 17.0, sin(angle) * 15.0 + 1.0))
+			var outline := PackedVector2Array()
+			for k in 10:
+				var angle := k * TAU / 10.0
+				outline.append(center + Vector2(cos(angle) * 19.5, sin(angle) * 17.5 + 2.0))
+			draw_colored_polygon(outline, Color(0.12, 0.08, 0.05, 0.95))
+			draw_colored_polygon(rock, Color("#8d7a68"))
+			draw_circle(center + Vector2(-4, -5), 9.0, Color("#a99682"))
+			draw_circle(center + Vector2(-6, -8), 3.5, Color(1, 1, 1, 0.45))
+			draw_line(center + Vector2(3, 2), center + Vector2(9, 7), Color(0.25, 0.18, 0.12, 0.7), 2.0, true)
+		return
 	var tint := _grid_color.darkened(0.15)
 	for cell in _map.solid_cells:
 		var rect := Rect2(Vector2(cell) * Config.CELL, Vector2(Config.CELL, Config.CELL))
@@ -163,6 +200,39 @@ func _draw_solids() -> void:
 		var lit := (cell.x * 7 + cell.y * 13) % 3 == 0
 		draw_rect(Rect2(rect.position + Vector2(9, 9), Vector2(5, 7)), Color(_border2, 0.55 if lit else 0.18))
 		draw_rect(Rect2(rect.position + Vector2(18, 17), Vector2(5, 7)), Color(_border2, 0.18 if lit else 0.5))
+
+
+## Two-tone checkered grass with a few flowers and grass tufts (placed once, the same every time).
+func _draw_meadow() -> void:
+	if not _decor_ready:
+		_decor_ready = true
+		_flowers.clear()
+		_tufts.clear()
+		for y in Config.ROWS:
+			for x in Config.COLS:
+				var cell := Vector2i(x, y)
+				if not _map.is_floor(cell) or Vector2i(x, y) == Config.START_CELL:
+					continue
+				var hash_value := (x * 73 + y * 151 + x * y * 17) % 29
+				var corner := Config.cell_to_pos(Vector2(cell))
+				if hash_value == 3:
+					_flowers.append(corner + Vector2(7 + (x * 5) % 14, 8 + (y * 7) % 14))
+				elif hash_value == 11 or hash_value == 20:
+					_tufts.append(corner + Vector2(6 + (x * 3) % 16, 20 + (y * 5) % 8))
+	var dark := _bg.lerp(_grid_color, 0.55)
+	for y in Config.ROWS:
+		for x in Config.COLS:
+			if (x + y) % 2 == 1 and _map.is_floor(Vector2i(x, y)):
+				draw_rect(Rect2(Vector2(x, y) * Config.CELL, Vector2(Config.CELL, Config.CELL)), dark)
+	var grass := _grid_color.darkened(0.2)
+	for tuft in _tufts:
+		draw_line(tuft, tuft + Vector2(-3, -7), grass, 2.0, true)
+		draw_line(tuft, tuft + Vector2(0, -9), grass, 2.0, true)
+		draw_line(tuft, tuft + Vector2(3, -7), grass, 2.0, true)
+	for flower in _flowers:
+		for petal in 5:
+			draw_circle(flower + Vector2.from_angle(petal * TAU / 5.0) * 3.4, 2.6, Color(1, 1, 1, 0.95))
+		draw_circle(flower, 2.2, Color("#ffcf3d"))
 
 
 func _draw_shift_warning(_size: Vector2) -> void:
@@ -276,8 +346,11 @@ func _draw_items() -> void:
 		var bob := sin(time * 4.0 + item.age) * 2.0
 		var center := Config.cell_center(Vector2(item.cell)) + Vector2(0, bob)
 		draw_circle(center, 17.0, Color(color, 0.14))
-		draw_circle(center, 14.0, Color(0.03, 0.04, 0.12, 0.95))
-		Gfx.ring(self, center, 14.0, color, 2.5)
+		draw_circle(center, 14.0, Color("#fff6dc") if _candy else Color(0.03, 0.04, 0.12, 0.95))
+		if _candy:
+			draw_circle(center, 17.5, Color(0.03, 0.1, 0.18, 0.8))
+			draw_circle(center, 15.5, Color("#fff6dc"))
+		Gfx.ring(self, center, 14.0, color.darkened(0.15) if _candy else color, 3.0 if _candy else 2.5)
 		Icons.draw_powerup(self, item.id, center, 20.0, color)
 
 
@@ -302,8 +375,8 @@ func _draw_orbs() -> void:
 				Gfx.ring(self, center, 15.0 + pulse * 3.0, color, 2.5)
 				Gfx.star(self, center, 10.0, 4.0, 4, time * 3.0, Color.WHITE)
 			_:
-				Gfx.glow_circle(self, center, 8.5 + pulse * 1.5, color, 0.32)
-				draw_circle(center + Vector2(-2.6, -3.0), 2.6, Color(1, 1, 1, 0.85))
+				Gfx.glow_circle(self, center, (10.5 if _candy else 8.5) + pulse * 1.5, color, 0.32)
+				draw_circle(center + Vector2(-2.6, -3.0), 3.0 if _candy else 2.6, Color(1, 1, 1, 0.9))
 
 
 func _draw_snake() -> void:
@@ -347,7 +420,12 @@ func _flush_run(points: PackedVector2Array, colors: PackedColorArray, glow_color
 		if points.size() == 1:
 			draw_circle(points[0], 12.0, colors[0])
 		return
-	if Gfx.glow_enabled:
+	if Gfx.candy:
+		var outline_colors := PackedColorArray()
+		for color in colors:
+			outline_colors.append(Color(0.03, 0.1, 0.2, 0.8 * color.a))
+		draw_polyline_colors(points, outline_colors, 34.0)
+	if Gfx.glowing():
 		draw_polyline_colors(points, glow_colors, 44.0)
 		draw_polyline_colors(points, glow_colors, 34.0)
 	draw_polyline_colors(points, colors, 26.0, Gfx.antialias)
@@ -397,6 +475,8 @@ func _draw_head(body: SnakeBody, t: float, alpha: float) -> void:
 	var side := forward.orthogonal()
 	var head_color := Color(_head_color.lerp(_body_a, 0.3), alpha)
 	var snake_color := GameData.color_of(world.snake_def, "color")
+	if Gfx.candy:
+		draw_circle(center + Vector2(0, 1.5), 18.0, Color(0.03, 0.1, 0.2, 0.8 * alpha))
 	Gfx.glow_circle(self, center, 15.0, head_color, 0.3 * alpha)
 	if world.snake_def.get("id", "basic") != "basic":
 		Gfx.ring(self, center, 16.5, Color(snake_color, 0.9 * alpha), 2.5)

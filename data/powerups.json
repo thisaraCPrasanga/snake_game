@@ -1,9 +1,58 @@
 [
-  {"id": "dash", "name": "DASH", "color": "#ffe27a", "duration": 4.0, "weight": 3.0, "desc": "Burst of speed. Ram enemies and break hazards."},
-  {"id": "shield", "name": "SHIELD", "color": "#55e6ff", "duration": 25.0, "weight": 3.0, "desc": "Survive one collision."},
-  {"id": "ghost", "name": "GHOST", "color": "#c8d0ff", "duration": 5.0, "weight": 2.0, "desc": "Pass through walls, hazards and bodies."},
-  {"id": "freeze", "name": "FREEZE", "color": "#8fe3ff", "duration": 6.0, "weight": 2.0, "desc": "Slows enemies and hazards."},
-  {"id": "bomb", "name": "BOMB", "color": "#ffa05a", "duration": 0.0, "weight": 2.0, "desc": "Destroys everything nearby."},
-  {"id": "teleport", "name": "TELEPORT", "color": "#ff7ad9", "duration": 0.0, "weight": 2.0, "desc": "Jump forward to safety."},
-  {"id": "flame", "name": "FLAME", "color": "#ff8a4d", "duration": 0.0, "weight": 0.0, "desc": "Burns nearby hazards."}
+  {
+    "id": "dash",
+    "name": "Dash",
+    "color": "#ffe27a",
+    "duration": 4,
+    "weight": 3,
+    "desc": "Go faster! Bump enemies and break obstacles."
+  },
+  {
+    "id": "shield",
+    "name": "Shield",
+    "color": "#55e6ff",
+    "duration": 25,
+    "weight": 3,
+    "desc": "A bubble protects you from a bump."
+  },
+  {
+    "id": "ghost",
+    "name": "Ghost",
+    "color": "#c8d0ff",
+    "duration": 5,
+    "weight": 2,
+    "desc": "Slip through walls, obstacles, and snake bodies."
+  },
+  {
+    "id": "freeze",
+    "name": "Freeze",
+    "color": "#8fe3ff",
+    "duration": 6,
+    "weight": 2,
+    "desc": "Slow down enemies and obstacles."
+  },
+  {
+    "id": "bomb",
+    "name": "Bomb",
+    "color": "#ffa05a",
+    "duration": 0,
+    "weight": 2,
+    "desc": "Clear enemies and obstacles near you."
+  },
+  {
+    "id": "teleport",
+    "name": "Teleport",
+    "color": "#ff7ad9",
+    "duration": 0,
+    "weight": 2,
+    "desc": "Jump ahead to a safer spot."
+  },
+  {
+    "id": "flame",
+    "name": "Flame",
+    "color": "#ff8a4d",
+    "duration": 0,
+    "weight": 0,
+    "desc": "Clear nearby obstacles with a burst of fire."
+  }
 ]

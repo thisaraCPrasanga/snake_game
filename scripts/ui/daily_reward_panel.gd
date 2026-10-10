@@ -32,7 +32,7 @@ static func open(parent: Control, on_claimed: Callable = Callable()) -> DailyRew
 func _build() -> void:
 	_info = StreakManager.status()
 	var dim := ColorRect.new()
-	dim.color = Color(DS.INK, 0.88)
+	dim.color = DS.DIM
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 	var center := CenterContainer.new()

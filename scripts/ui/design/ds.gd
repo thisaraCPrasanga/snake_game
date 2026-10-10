@@ -3,24 +3,31 @@ extends RefCounted
 ## SNAKE//SHIFT design system. Every screen takes its colours, sizes and timings from here.
 
 # --- Colour roles -------------------------------------------------------------
-# A deliberately small palette: deep violet surfaces, one aqua, one pink and one gold. Every other role below is an
-# alias, so old call sites keep working and the whole UI stays in these three accent colours.
-const PRIMARY := Color("#62e4f0")  # aqua: main actions, good news
-const ACCENT := Color("#ff8fc8")   # pink: cute highlights
-const GOLD := Color("#ffd166")     # coins, rewards, warnings
+# "Candy" palette: a bright sky, cream cards in an orange frame, glossy sky-blue / green / orange / pink buttons and
+# dark-brown text on cream. Text on the sky or on coloured buttons is white with a dark outline.
+const PRIMARY := Color("#34b6ff")   # sky blue: main buttons
+const ACCENT := Color("#ff6f9c")    # pink: cute highlights
+const GOLD := Color("#ffb82e")      # coins, rewards, warnings
+const GREEN := Color("#5ccf3d")     # go: Play, success, selected
+const ORANGE := Color("#ff8a2a")
 const SECONDARY := PRIMARY
-const SUCCESS := PRIMARY
+const SUCCESS := GREEN
 const WARNING := GOLD
-const ORANGE_ACCENT := GOLD
-const DANGER := Color("#ff7b97")   # only for destructive things
-const BG := Color("#15113a")
-const SURFACE := Color("#38307f")      # cards (lighter than the background)
-const SURFACE_HI := Color("#4d44a6")   # raised tiles, quiet buttons, selected cards
-const INSET := Color("#1c1649")         # sunken wells: slider rails, selectors, stat boxes
-const INK := Color("#17123a")          # dark text on bright buttons
-const PANEL := Color(0.15, 0.12, 0.34, 0.96)
-const TEXT := Color("#f8f5ff")
-const MUTED := Color("#aaa4d8")
+const ORANGE_ACCENT := ORANGE
+const DANGER := Color("#ff5a6e")    # only for destructive things
+const BG := Color("#2c9fe2")
+const SURFACE := Color("#fff4d8")      # cream cards
+const SURFACE_HI := Color("#ffe9b8")   # raised tiles, selected cards
+const INSET := Color("#f3dcaa")        # wells: slider rails, selectors, stat boxes
+const INK := Color("#5a3b1f")          # dark brown: outlines, text on bright buttons
+const PANEL := Color("#fff4d8")
+const DIM := Color(0.04, 0.22, 0.42, 0.82)   # the veil behind popups
+const BORDER := Color("#e08a36")       # the orange frame of a card
+const BORDER_DARK := Color("#a85a24")
+const TEXT := Color("#ffffff")         # text on the sky and on coloured buttons
+const MUTED := Color("#e6f5ff")        # quieter text on the sky; also marks the cream "secondary" buttons
+const TEXT_DARK := Color("#6b4423")    # text on cream cards
+const MUTED_DARK := Color("#80582e")   # quiet text on cream cards
 
 # --- Shape ---------------------------------------------------------------------
 const RADIUS_SM := 14

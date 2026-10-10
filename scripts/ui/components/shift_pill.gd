@@ -50,10 +50,10 @@ func _draw() -> void:
 			draw_style_box(Skins.box(color, Skins.Kind.HOVER, 22), rect)
 	UIIcons.draw(self, icon, Vector2(34, size.y * 0.5 - 4.0), 30.0, color)
 	var font := DS.display_font()
-	draw_string(font, Vector2(62, size.y * 0.5 - 2.0), title, HORIZONTAL_ALIGNMENT_LEFT, size.x - 70.0, 21, DS.TEXT)
-	draw_string(DS.body_font(), Vector2(62, size.y * 0.5 + 18.0), subtitle, HORIZONTAL_ALIGNMENT_LEFT, size.x - 70.0, 15, Color(color.lightened(0.3), 0.95))
+	draw_string(font, Vector2(62, size.y * 0.5 - 2.0), title, HORIZONTAL_ALIGNMENT_LEFT, size.x - 70.0, 21, DS.TEXT_DARK)
+	draw_string(DS.body_font(), Vector2(62, size.y * 0.5 + 18.0), subtitle, HORIZONTAL_ALIGNMENT_LEFT, size.x - 70.0, 15, Color(color.darkened(0.3), 0.95))
 	var track := Rect2(rect.position.x + 20.0, rect.end.y - 14.0, rect.size.x - 40.0, 5.0)
-	draw_rect(track, Color(1, 1, 1, 0.1))
+	draw_rect(track, Color(0, 0, 0, 0.1))
 	draw_rect(Rect2(track.position, Vector2(track.size.x * clampf(fraction, 0.0, 1.0), track.size.y)), color)
 	for i in charges:
 		UIIcons.draw(self, &"combo", Vector2(rect.end.x - 26.0 - i * 24.0, size.y * 0.5 - 6.0), 20.0, DS.GOLD)

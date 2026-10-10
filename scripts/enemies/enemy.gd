@@ -143,6 +143,8 @@ func draw(canvas: CanvasItem, world: GameWorld, time: float) -> void:
 		tint = tint.lerp(Config.ICE, 0.65)
 	if flash > 0.0:
 		tint = tint.lerp(Color.WHITE, 0.8)
+	if Gfx.candy:
+		Gfx.outline_pass(canvas, func() -> void: _draw_body(canvas, Color(0.03, 0.1, 0.18, 0.85), time))
 	_draw_body(canvas, tint, time)
 
 

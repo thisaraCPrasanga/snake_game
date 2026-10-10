@@ -3,9 +3,9 @@ extends ScreenBase
 ## Cosmetics: snake skins, trail effects and arena themes.
 
 const TABS := [
-	{"table": "skins", "category": "skins", "slot": "skin", "label": "SKINS"},
-	{"table": "trails", "category": "trails", "slot": "trail", "label": "TRAILS"},
-	{"table": "themes", "category": "themes", "slot": "theme", "label": "ARENAS"},
+	{"table": "skins", "category": "skins", "slot": "skin", "label": "Colors"},
+	{"table": "trails", "category": "trails", "slot": "trail", "label": "Trails"},
+	{"table": "themes", "category": "themes", "slot": "theme", "label": "Backgrounds"},
 ]
 
 var _tab := 0
@@ -16,7 +16,10 @@ var _dna_timer := 0.0
 
 func build() -> void:
 	mascot_context = &"collection"
-	set_header("COLLECTION")
+	set_header("Dress up")
+	var guide := UIKit.label("Choose colors and trails for your snake.", 24, DS.TEXT)
+	guide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(guide)
 	var dna_panel := UIKit.panel(DS.SUCCESS)
 	content.add_child(dna_panel)
 	_dna_box = VBoxContainer.new()
@@ -59,7 +62,7 @@ func _refresh_dna() -> void:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", DS.SPACE_SM)
 	head.add_child(IconRect.new(&"length", DS.SUCCESS, 36.0))
-	var title := UIKit.title("SECRET SNAKE DNA", DS.FONT_BODY, DS.SUCCESS, HORIZONTAL_ALIGNMENT_LEFT)
+	var title := UIKit.title("Secret snake puzzle", DS.FONT_BODY, DS.SUCCESS, HORIZONTAL_ALIGNMENT_LEFT)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	head.add_child(Chip.new("%d / %d" % [DnaManager.fragments(), DnaManager.required()], DS.SUCCESS, &"xp"))
@@ -69,13 +72,15 @@ func _refresh_dna() -> void:
 	bar.value = float(DnaManager.fragments()) / float(DnaManager.required())
 	_dna_box.add_child(bar)
 	if DnaManager.is_unlocked():
-		_dna_box.add_child(UIKit.label("SECRET SNAKE UNLOCKED: the HELIX skin is in your skins list.", DS.FONT_SMALL, DS.SUCCESS))
+		var unlocked_note := UIKit.label("Puzzle finished! Find Helix in Colors below.", DS.FONT_SMALL, DS.SUCCESS)
+		unlocked_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_dna_box.add_child(unlocked_note)
 		_dna_button = null
 		return
-	var info := UIKit.label("Earn fragments by surviving 45s+ runs, defeating bosses and clearing portal challenges. Cosmetic reward only.", DS.FONT_SMALL, DS.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+	var info := UIKit.label("Collect 10 pieces for a new look. Play long runs, beat bosses, or try the bonus world.", DS.FONT_SMALL, DS.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_dna_box.add_child(info)
-	_dna_button = UIKit.button("WATCH & GET +1 FRAGMENT", DS.SUCCESS, Vector2(0, DS.BUTTON_MAIN - 8), 24, &"play")
+	_dna_button = UIKit.button("Watch ad: get 1 puzzle piece", DS.SUCCESS, Vector2(0, DS.BUTTON_MAIN - 8), 24, &"play")
 	_dna_button.pressed.connect(_on_dna_ad)
 	_dna_box.add_child(_dna_button)
 	_dna_note = UIKit.label("", DS.FONT_TINY + 3, DS.MUTED)
@@ -144,15 +149,14 @@ func _make_card(item: Dictionary, tab: Dictionary) -> Control:
 
 	box.add_child(UIKit.title(str(item["name"]), DS.FONT_BODY - 2, DS.TEXT))
 	var cost := int(item["cost"])
-	var action := UIKit.button("", DS.SUCCESS, Vector2(0, 60), 22)
+	var action := UIKit.button("", DS.GOLD if (not equipped and not unlocked) else DS.SUCCESS, Vector2(0, 60), 22)
 	if equipped:
-		action.text = "EQUIPPED"
+		action.text = "Using this"
 		action.disabled = true
 	elif unlocked:
-		action.text = "EQUIP"
+		action.text = "Use this"
 	else:
-		action.text = Config.format_number(cost)
-		UIKit.apply_button_skin(action, DS.GOLD)
+		action.text = "Buy: " + Config.format_number(cost)
 		UIKit.add_icon(action, &"coin", DS.GOLD, 30.0)
 		action.disabled = int(Save.profile["coins"]) < cost
 	action.pressed.connect(func() -> void:

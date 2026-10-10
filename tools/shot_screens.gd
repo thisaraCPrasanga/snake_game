@@ -41,8 +41,18 @@ func _play(game: Game, seconds: float) -> void:
 func _tour() -> void:
 	await get_tree().create_timer(1.2).timeout
 	await _shot("menu")
+	var menu_scroll := _main._current.content.get_parent().get_parent() as ScrollContainer
+	menu_scroll.scroll_vertical = 10000
+	await get_tree().create_timer(0.3).timeout
+	await _shot("menu_more")
+	await _screen(&"help", "help")
 	await _screen(&"modes", "modes")
+	var modes_scroll := _main._current.content.get_parent().get_parent() as ScrollContainer
+	modes_scroll.scroll_vertical = 10000
+	await get_tree().create_timer(0.3).timeout
+	await _shot("modes_more")
 	await _screen(&"snakes", "snakes")
+	await _screen(&"skills", "skills")
 	await _screen(&"missions", "missions")
 	await _screen(&"collection", "collection")
 	await _screen(&"store", "store")

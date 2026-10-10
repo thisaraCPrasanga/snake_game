@@ -12,15 +12,18 @@ var _play_button: Button
 
 func build() -> void:
 	mascot_context = &"modes"
-	set_header("MODES", false)
+	set_header("Play styles", false)
+	content.add_child(UIKit.label("Pick a place and a way to play.", 24, DS.TEXT))
 	_selected = str(Save.data["selected_mode"])
 	if GameData.by_id("modes", _selected).is_empty():
 		_selected = "survival"
 
-	content.add_child(UIKit.label("DIFFICULTY", 20, Config.DIM, HORIZONTAL_ALIGNMENT_LEFT))
+	content.add_child(UIKit.label("How fast?", 26, DS.TEXT, HORIZONTAL_ALIGNMENT_LEFT, true))
 	content.add_child(DifficultyPicker.new())
-	content.add_child(UIKit.label("WORLD", 20, Config.DIM, HORIZONTAL_ALIGNMENT_LEFT))
-	var worlds := HBoxContainer.new()
+	content.add_child(UIKit.label("Where shall we play?", 26, DS.TEXT, HORIZONTAL_ALIGNMENT_LEFT, true))
+	var worlds := GridContainer.new()
+	worlds.columns = 2
+	worlds.add_theme_constant_override("v_separation", 12)
 	worlds.add_theme_constant_override("separation", 6)
 	content.add_child(worlds)
 	var level := int(Save.profile["level"])
@@ -33,10 +36,9 @@ func build() -> void:
 			continue
 		var world_id := str(world_def["id"])
 		var open := bool(world_def["playable"]) and level >= int(world_def.get("level", 1))
-		var label := str(world_def["name"]).replace(" ", "
-") if open else "%s
-LV %d" % [str(world_def["name"]).get_slice(" ", 0), int(world_def.get("level", 1))]
-		var chip := UIKit.button(label, DS.MUTED, Vector2(0, 84), 14)
+		var label := str(world_def["name"]).capitalize() if open else "%s
+Level %d to open" % [str(world_def["name"]).get_slice(" ", 0), int(world_def.get("level", 1))]
+		var chip := UIKit.button(label, DS.MUTED, Vector2(0, 92), 24)
 		chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		chip.disabled = not open
 		chip.focus_mode = Control.FOCUS_NONE
@@ -71,14 +73,14 @@ LV %d" % [str(world_def["name"]).get_slice(" ", 0), int(world_def.get("level", 1
 		content.add_child(_make_card(mode))
 	_refresh()
 
-	_play_button = UIKit.primary_button("PLAY", DS.SUCCESS, &"play")
+	_play_button = UIKit.primary_button("Play!", DS.SUCCESS, &"play")
 	_play_button.pressed.connect(func() -> void: navigate.emit(&"play", {"mode": _selected}))
 	footer.add_child(_play_button)
 	add_back_button()
 
 
 func _make_card(mode: Dictionary) -> Button:
-	var card := UIKit.card(DS.MUTED, Vector2(0, 140))
+	var card := UIKit.card(DS.MUTED, Vector2(0, 164))
 	card.pressed.connect(func() -> void:
 		_selected = str(mode["id"])
 		_refresh())
@@ -95,7 +97,7 @@ func _make_card(mode: Dictionary) -> Button:
 	text_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(text_box)
 	text_box.add_child(UIKit.title(str(mode["name"]), 32, DS.TEXT, HORIZONTAL_ALIGNMENT_LEFT))
-	var desc := UIKit.label(str(mode["desc"]), 19, DS.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+	var desc := UIKit.label(str(mode["desc"]), 24, DS.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text_box.add_child(desc)
 	var best_box := VBoxContainer.new()
@@ -103,7 +105,7 @@ func _make_card(mode: Dictionary) -> Button:
 	best_box.custom_minimum_size = Vector2(130, 0)
 	best_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(best_box)
-	best_box.add_child(UIKit.label("BEST", 15, DS.MUTED, HORIZONTAL_ALIGNMENT_RIGHT))
+	best_box.add_child(UIKit.label("Best score", 20, DS.MUTED, HORIZONTAL_ALIGNMENT_RIGHT))
 	var best := Save.high_score(str(mode["id"]))
 	if mode["id"] == "daily":
 		var daily: Dictionary = Save.data["daily"]
@@ -123,7 +125,7 @@ func _refresh() -> void:
 			_world_title.text = str(world_def["name"])
 			_world_title.add_theme_color_override("font_color", DS.PRIMARY)
 			_world_label.text = "%s
-Hazard: %s" % [world_def["shape_name"], world_def["hazard_name"]]
+Watch for: %s" % [world_def["shape_name"], world_def["hazard_name"]]
 			_thumb.map_id = str(world_def["map"])
 			_thumb.color = DS.PRIMARY
 		elif not chip.disabled:
@@ -132,4 +134,4 @@ Hazard: %s" % [world_def["shape_name"], world_def["hazard_name"]]
 		var card: Button = _cards[id]
 		UIKit.set_card_selected(card, DS.MUTED, id == _selected)
 	if _play_button != null:
-		_play_button.text = "PLAY  -  " + str(GameData.by_id("modes", _selected)["name"])
+		_play_button.text = "Play " + str(GameData.by_id("modes", _selected)["name"])

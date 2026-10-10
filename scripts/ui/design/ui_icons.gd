@@ -53,6 +53,37 @@ static func draw(canvas: CanvasItem, icon: StringName, center: Vector2, size: fl
 				canvas.draw_line(center + dir * r * 0.62, center + dir * r * 0.95, color, w * 1.6, true)
 			canvas.draw_arc(center, r * 0.68, 0.0, TAU, 28, color, w * 1.3, true)
 			canvas.draw_arc(center, r * 0.28, 0.0, TAU, 16, color, w, true)
+		&"gamepad":
+			var cut := Color(0, 0, 0, 0.32)
+			canvas.draw_colored_polygon(IconBadge.rounded_points(Rect2(center + Vector2(-r * 0.98, -r * 0.55), Vector2(r * 1.96, r * 1.15)), r * 0.55), color)
+			canvas.draw_rect(Rect2(center + Vector2(-r * 0.62, -r * 0.1), Vector2(r * 0.5, r * 0.16)), cut)
+			canvas.draw_rect(Rect2(center + Vector2(-r * 0.45, -r * 0.27), Vector2(r * 0.16, r * 0.5)), cut)
+			canvas.draw_circle(center + Vector2(r * 0.4, -r * 0.02), r * 0.11, cut)
+			canvas.draw_circle(center + Vector2(r * 0.66, r * 0.18), r * 0.11, cut)
+		&"gift":
+			var ribbon := Color(0.55, 0.3, 0.0, 0.55)
+			canvas.draw_rect(Rect2(center + Vector2(-r * 0.8, -r * 0.1), Vector2(r * 1.6, r * 0.95)), color)
+			canvas.draw_rect(Rect2(center + Vector2(-r * 0.95, -r * 0.5), Vector2(r * 1.9, r * 0.44)), color)
+			canvas.draw_rect(Rect2(center + Vector2(-r * 0.12, -r * 0.5), Vector2(r * 0.24, r * 1.35)), ribbon)
+			canvas.draw_circle(center + Vector2(-r * 0.3, -r * 0.7), r * 0.26, color)
+			canvas.draw_circle(center + Vector2(r * 0.3, -r * 0.7), r * 0.26, color)
+		&"store":
+			var window := Color(0, 0, 0, 0.3)
+			canvas.draw_colored_polygon(PackedVector2Array([
+				center + Vector2(-r * 0.95, -r * 0.35), center + Vector2(-r * 0.7, -r * 0.85), center + Vector2(r * 0.7, -r * 0.85), center + Vector2(r * 0.95, -r * 0.35)]), color)
+			canvas.draw_rect(Rect2(center + Vector2(-r * 0.95, -r * 0.35), Vector2(r * 1.9, r * 0.28)), Color(color, 0.8))
+			canvas.draw_rect(Rect2(center + Vector2(-r * 0.78, -r * 0.05), Vector2(r * 1.56, r * 0.9)), color)
+			canvas.draw_rect(Rect2(center + Vector2(-r * 0.55, r * 0.2), Vector2(r * 0.55, r * 0.65)), window)
+			canvas.draw_rect(Rect2(center + Vector2(r * 0.2, r * 0.2), Vector2(r * 0.4, r * 0.3)), window)
+		&"help":
+			canvas.draw_circle(center, r * 0.95, color)
+			var font := DS.display_font()
+			var mark_size := int(size * 0.8)
+			var width := font.get_string_size("?", HORIZONTAL_ALIGNMENT_LEFT, -1, mark_size).x
+			canvas.draw_string(font, center + Vector2(-width * 0.5, size * 0.28), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, mark_size, Color(1, 1, 1, 0.97))
+		&"plus":
+			canvas.draw_rect(Rect2(center + Vector2(-r * 0.7, -r * 0.14), Vector2(r * 1.4, r * 0.28)), color)
+			canvas.draw_rect(Rect2(center + Vector2(-r * 0.14, -r * 0.7), Vector2(r * 0.28, r * 1.4)), color)
 		&"coin":
 			canvas.draw_circle(center, r * 0.92, Color(DS.GOLD, 0.95))
 			canvas.draw_arc(center, r * 0.62, 0.0, TAU, 20, Color(0.45, 0.28, 0.0, 0.8), w * 0.8, true)

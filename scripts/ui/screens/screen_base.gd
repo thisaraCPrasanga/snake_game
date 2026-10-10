@@ -80,14 +80,11 @@ func set_header(title_text: String, show_coins: bool = true) -> void:
 	row.add_theme_constant_override("separation", DS.SPACE_MD)
 	_header.add_child(row)
 	if back_target != &"":
-		var back := UIKit.button("", DS.MUTED, Vector2(DS.BUTTON_SMALL, DS.BUTTON_SMALL), 20)
+		var back := UIKit.button("Back", DS.MUTED, Vector2(100, DS.BUTTON_SMALL), 24)
 		back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		back.pressed.connect(go_back)
-		UIKit.center_icon(back, &"back", DS.TEXT, 36.0)
 		row.add_child(back)
-	var title_label := UIKit.title(title_text, DS.FONT_H1 - 6, DS.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
-	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(title_label)
+	row.add_child(RibbonTitle.new(title_text))
 	if mascot_context != &"":
 		row.add_child(_make_header_mascot())
 	if show_coins:
@@ -110,9 +107,6 @@ func _make_header_mascot() -> Control:
 	mascot.position = Vector2(-22, 2)
 	mascot.said.connect(_on_mascot_said)
 	holder.add_child(mascot)
-	UIFx.after(self, 0.8, func() -> void:
-		if is_instance_valid(mascot):
-			mascot.greet())
 	return holder
 
 

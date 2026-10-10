@@ -7,7 +7,7 @@ signal revive_with_coins
 signal revive_with_ad
 signal declined
 
-const OFFER_SECONDS := 15.0
+const OFFER_SECONDS := 30.0
 
 var _remaining := OFFER_SECONDS
 var _paused := false
@@ -19,7 +19,7 @@ var _skip: Button
 func present(score: int, length: int, revive_number: int, revives_total: int, cost: int, coins: int) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.0, 0.08, 0.86)
+	dim.color = DS.DIM
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 	var scroll := ScrollContainer.new()
@@ -43,7 +43,7 @@ func present(score: int, length: int, revive_number: int, revives_total: int, co
 	mascot.interactive = false
 	mascot.set_mood(Mascot.Mood.SAD)
 	column.add_child(mascot)
-	column.add_child(UIKit.title("OOPS!", 64, DS.ACCENT))
+	column.add_child(UIKit.title("OOPS!", 64, DS.GOLD))
 	column.add_child(UIKit.label("Want to keep playing?", DS.FONT_BODY + 2, DS.TEXT))
 	column.add_child(UIKit.label("Score %s   -   Length %d" % [Config.format_number(score), length], DS.FONT_SMALL, DS.MUTED))
 
@@ -53,7 +53,7 @@ func present(score: int, length: int, revive_number: int, revives_total: int, co
 	var perks := HBoxContainer.new()
 	perks.alignment = BoxContainer.ALIGNMENT_CENTER
 	perks.add_theme_constant_override("separation", DS.SPACE_SM)
-	for perk: Chip in [Chip.new("%d%% LENGTH" % fraction, DS.SUCCESS, &"length"), Chip.new("SHIELD", DS.PRIMARY, &"star"), Chip.new("%ds SAFE" % seconds, DS.WARNING, &"time")]:
+	for perk: Chip in [Chip.new("%d%% size" % fraction, DS.SUCCESS, &"length"), Chip.new("Shield", DS.PRIMARY, &"star"), Chip.new("Safe for %ds" % seconds, DS.WARNING, &"time")]:
 		perks.add_child(perk)
 	column.add_child(_spacer(6))
 	column.add_child(perks)
@@ -61,7 +61,7 @@ func present(score: int, length: int, revive_number: int, revives_total: int, co
 
 	# Option 1: free, with an ad.
 	var ad_status := Ads.status(&"save_run")
-	var ad_button := UIKit.button("WATCH AD  -  FREE", DS.SUCCESS, Vector2(0, 104), 34, &"play")
+	var ad_button := UIKit.button("Watch ad to continue", DS.SUCCESS, Vector2(0, 104), 34, &"play")
 	ad_button.disabled = not ad_status["ok"]
 	ad_button.pressed.connect(func() -> void:
 		if _finished or _paused:
@@ -75,7 +75,7 @@ func present(score: int, length: int, revive_number: int, revives_total: int, co
 		column.add_child(UIKit.label(str(ad_status["reason"]), DS.FONT_TINY + 3, DS.MUTED))
 
 	# Option 2: pay with coins.
-	var coin_button := UIKit.button("%s COINS" % Config.format_number(cost), DS.WARNING, Vector2(0, 84), 30, &"coin")
+	var coin_button := UIKit.button("Use %s coins" % Config.format_number(cost), DS.WARNING, Vector2(0, 84), 30, &"coin")
 	coin_button.disabled = coins < cost
 	coin_button.pressed.connect(func() -> void: _choose(revive_with_coins))
 	column.add_child(coin_button)
@@ -125,4 +125,4 @@ func _process(delta: float) -> void:
 
 func _update_timer() -> void:
 	_bar.value = _remaining / OFFER_SECONDS
-	_skip.text = "NO THANKS  (%d)" % maxi(0, ceili(_remaining))
+	_skip.text = "Finish game (%d)" % maxi(0, ceili(_remaining))

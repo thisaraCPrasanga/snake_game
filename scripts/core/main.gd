@@ -22,6 +22,7 @@ func _ready() -> void:
 	_backdrop = Backdrop.new()
 	add_child(_backdrop)
 	_backdrop.calm = true
+	_backdrop.candy = true
 	_holder = Control.new()
 	_holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -82,6 +83,7 @@ func _show(target: StringName, args: Dictionary) -> void:
 
 func _create_screen(target: StringName) -> ScreenBase:
 	match target:
+		&"help": return HelpScreen.new()
 		&"modes": return ModesScreen.new()
 		&"snakes": return SnakesScreen.new()
 		&"skills": return SkillsScreen.new()

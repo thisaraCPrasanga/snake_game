@@ -14,7 +14,7 @@ var _timer := 0.0
 
 func build() -> void:
 	mascot_context = &"store"
-	set_header("STORE", false)
+	set_header("Coin shop", false)
 
 	var balance_panel := UIKit.panel(DS.GOLD, DS.PANEL, true)
 	content.add_child(balance_panel)
@@ -30,13 +30,13 @@ func build() -> void:
 	_balance = UIKit.title(Config.format_number(int(Save.profile["coins"])), 62, DS.GOLD, HORIZONTAL_ALIGNMENT_LEFT)
 	balance_box.add_child(_balance)
 
-	_gift_panel = _make_card("DAILY REWARD", "Come back every day: the reward grows for 7 days!", &"flame", DS.ACCENT)
+	_gift_panel = _make_card("Daily gift", "Come back every day: the reward grows for 7 days!", &"flame", DS.ACCENT)
 	content.add_child(_gift_panel)
 	_gift_button = UIKit.primary_button("CLAIM", DS.ACCENT, &"coin")
 	_gift_button.pressed.connect(_on_gift)
 	_card_box(_gift_panel).add_child(_gift_button)
 
-	_ad_panel = _make_card("FREE COINS", "Watch a short rewarded video to receive +%d coins." % StoreManager.ad_coins(), &"play", DS.SUCCESS)
+	_ad_panel = _make_card("Coins from an ad", "Watch a video ad to get %d coins. It is your choice." % StoreManager.ad_coins(), &"play", DS.SUCCESS)
 	content.add_child(_ad_panel)
 	var ad_row := HBoxContainer.new()
 	ad_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -54,9 +54,9 @@ func build() -> void:
 	_ad_button.pressed.connect(_on_ad)
 	_card_box(_ad_panel).add_child(_ad_button)
 
-	var more := _make_card("EARN MORE", "Missions and level-ups pay coins too. Coins can't be bought with real money - play to earn them!", &"missions", DS.ORANGE_ACCENT)
+	var more := _make_card("Earn coins by playing", "Finish little goals and level up to earn coins.", &"missions", DS.ORANGE_ACCENT)
 	content.add_child(more)
-	var missions_button := UIKit.button("OPEN MISSIONS", DS.MUTED, Vector2(0, DS.BUTTON_SMALL + 6), 26, &"missions")
+	var missions_button := UIKit.button("See little goals", DS.MUTED, Vector2(0, DS.BUTTON_SMALL + 6), 26, &"missions")
 	missions_button.pressed.connect(func() -> void: navigate.emit(&"missions", {}))
 	_card_box(more).add_child(missions_button)
 	_refresh()
@@ -93,14 +93,14 @@ func _process(delta: float) -> void:
 func _refresh() -> void:
 	var gift_ready := StoreManager.gift_available()
 	_gift_button.get_child(0).visible = gift_ready
-	_gift_button.text = "CLAIM  +%d" % int(StreakManager.status()["amount"]) if gift_ready else "SEE CALENDAR"
+	_gift_button.text = "Get %d coins" % int(StreakManager.status()["amount"]) if gift_ready else "See your gifts"
 	var left := StoreManager.ads_left()
 	var cooldown := StoreManager.cooldown_left()
 	if StoreManager.daily_ad_limit() > 0:
 		_ad_progress.text = "%d of %d watched today" % [StoreManager.ads_today(), StoreManager.daily_ad_limit()]
 		_ad_dots.current = mini(StoreManager.ads_today(), StoreManager.daily_ad_limit() - 1)
 	else:
-		_ad_progress.text = "Watch as many as you like"
+		_ad_progress.text = "Optional: watch an ad for coins"
 	if left <= 0:
 		_ad_button.text = "ALL DONE TODAY"
 		_ad_button.disabled = true
@@ -114,7 +114,7 @@ func _refresh() -> void:
 		_ad_button.disabled = true
 		_ad_button.get_child(0).visible = false
 	else:
-		_ad_button.text = "WATCH AD  +%d" % StoreManager.ad_coins()
+		_ad_button.text = "Watch ad: %d coins" % StoreManager.ad_coins()
 		_ad_button.disabled = false
 		_ad_button.get_child(0).visible = true
 	_balance.text = Config.format_number(int(Save.profile["coins"]))

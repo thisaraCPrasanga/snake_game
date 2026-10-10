@@ -72,6 +72,7 @@ func _refresh(tier: int) -> void:
 		for state in ["normal", "hover", "pressed", "focus"]:
 			_tiles[i].add_theme_stylebox_override(state, Skins.box(_accent, kind, DS.RADIUS_LG))
 		_icons[i].color = _accent if selected else Color(_accent, 0.5)
-		_names[i].add_theme_color_override("font_color", DS.TEXT if selected else DS.MUTED)
+		_names[i].add_theme_color_override("font_color", DS.TEXT_DARK if selected else DS.MUTED_DARK)
+		_names[i].add_theme_constant_override("outline_size", 0)
 	_caption.text = Difficulty.SUMMARY[tier]
-	_caption.add_theme_color_override("font_color", _accent.lerp(DS.TEXT, 0.4))
+	UIKit.adapt_text(_caption, DS.TEXT)

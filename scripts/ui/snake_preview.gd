@@ -141,7 +141,7 @@ func _draw_theme(rect: Rect2) -> void:
 
 func _draw_trail(tail: Vector2, _width: float) -> void:
 	if trail_kind == "none":
-		draw_string(DS.display_font(), Vector2(4, size.y * 0.5 + 8), "NO TRAIL", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Config.DIM)
+		draw_string(DS.display_font(), Vector2(4, size.y * 0.5 + 8), "NO TRAIL", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, DS.MUTED_DARK)
 		return
 	for i in 14:
 		var t := float(i) / 14.0

@@ -87,54 +87,75 @@ static func _image_for(color: Color, kind: Kind, radius: int) -> Image:
 
 
 static func _generate(color: Color, kind: Kind, radius: int) -> Image:
+	# "Candy" look: glossy coloured buttons with a white rim and a darker lip, cream cards in an orange frame.
 	var face := color
-	var lip_color := color.darkened(0.30)
-	var border := Color(0, 0, 0, 0)
-	var border_width := 0.0
-	var shadow := 0.30
-	# A MUTED button is the quiet "secondary" button: a soft violet face instead of a bright colour.
+	var top := color.lightened(0.30)
+	var lip_color := color.darkened(0.34)
+	var border := Color(1, 1, 1, 0.95)
+	var border_width := 3.5
+	var shadow := 0.28
+	var gloss := 0.30
+	# A MUTED button is the quiet "secondary" button: a cream face instead of a bright colour.
 	var secondary := color.is_equal_approx(DS.MUTED)
 	match kind:
 		Kind.BUTTON, Kind.HOVER, Kind.PRESSED:
 			if secondary:
-				face = DS.SURFACE_HI
-				lip_color = DS.SURFACE.darkened(0.45)
+				face = Color("#fff1d0")
+				top = Color("#ffffff")
+				lip_color = Color("#d9a95f")
+				border = Color("#f2c27a")
 			if kind == Kind.HOVER:
-				face = face.lerp(Color.WHITE, 0.16)
+				face = face.lerp(Color.WHITE, 0.14)
+				top = top.lerp(Color.WHITE, 0.14)
 			elif kind == Kind.PRESSED:
-				face = face.darkened(0.10)
-				shadow = 0.15
+				face = face.darkened(0.08)
+				top = top.darkened(0.08)
+				shadow = 0.12
+				gloss = 0.12
 		Kind.DISABLED:
-			face = Color(0.20, 0.18, 0.38, 0.75)
-			lip_color = Color(0.12, 0.10, 0.26, 0.75)
+			face = Color("#c9d4de")
+			top = Color("#e1e8ee")
+			lip_color = Color("#9fadba")
+			border = Color(1, 1, 1, 0.7)
 			shadow = 0.0
+			gloss = 0.0
 		Kind.GLASS:
 			face = DS.SURFACE
-			lip_color = DS.SURFACE.darkened(0.5)
-			border = Color(1, 1, 1, 0.13)
-			border_width = 2.0
+			top = Color("#fffbf0")
+			lip_color = DS.BORDER_DARK
+			border = DS.BORDER
+			border_width = 5.0
+			gloss = 0.0
 		Kind.GLASS_SELECTED:
 			face = DS.SURFACE_HI
-			lip_color = DS.SURFACE.darkened(0.5)
-			border = color
-			border_width = 3.0
+			top = Color("#fffbf0")
+			lip_color = DS.BORDER_DARK
+			border = DS.GREEN
+			border_width = 6.0
+			gloss = 0.0
 		Kind.PILL:
-			face = DS.SURFACE_HI
-			border = Color(1, 1, 1, 0.10)
-			border_width = 1.5
-			shadow = 0.0
+			face = Color("#fffaf0")
+			top = Color("#ffffff")
+			border = Color("#f0c98a")
+			border_width = 3.0
+			shadow = 0.12
+			gloss = 0.0
 		Kind.INSET:
 			face = DS.INSET
-			border = Color(0, 0, 0, 0.35)
-			border_width = 2.0
+			top = DS.INSET.darkened(0.06)
+			border = Color("#dcbd80")
+			border_width = 2.5
 			shadow = 0.0
+			gloss = 0.0
 		Kind.TILE:
 			face = DS.SURFACE_HI
-			lip_color = DS.SURFACE.darkened(0.45)
-			border = Color(1, 1, 1, 0.10)
-			border_width = 1.5
-			shadow = 0.18
-	return _render(radius, face, lip_color, border, border_width, lip_height(kind), shadow)
+			top = Color("#fff6dc")
+			lip_color = Color("#d9a95f")
+			border = Color("#f0c98a")
+			border_width = 2.5
+			shadow = 0.12
+			gloss = 0.0
+	return _render(radius, face, top, lip_color, border, border_width, lip_height(kind), shadow, gloss)
 
 
 ## Signed distance to a rounded rectangle (negative inside).
@@ -153,13 +174,14 @@ static func _over(top: Color, bottom: Color) -> Color:
 	return Color(rgb.x, rgb.y, rgb.z, alpha)
 
 
-static func _render(radius: int, face: Color, lip_color: Color, border: Color, border_width: float, lip: int, shadow: float) -> Image:
+static func _render(radius: int, face: Color, top: Color, lip_color: Color, border: Color, border_width: float, lip: int, shadow: float, gloss: float) -> Image:
 	var width := 2 * (radius + GLOW) + 4
 	var height := width + lip
 	var image := Image.create(width, height, false, Image.FORMAT_RGBA8)
 	var body := Rect2(GLOW, GLOW, width - 2 * GLOW, height - 2 * GLOW - lip)
 	var lip_rect := Rect2(GLOW, GLOW + lip, body.size.x, body.size.y)
 	var shadow_rect := Rect2(lip_rect.position + Vector2(0, 3), lip_rect.size)
+	var gloss_rect := Rect2(body.position + Vector2(border_width + radius * 0.35, border_width + 3.0), Vector2(body.size.x - 2.0 * (border_width + radius * 0.35), body.size.y * 0.34))
 	for y in height:
 		for x in width:
 			var p := Vector2(x + 0.5, y + 0.5)
@@ -167,7 +189,7 @@ static func _render(radius: int, face: Color, lip_color: Color, border: Color, b
 			if shadow > 0.0:
 				var ds := _sdf(p, shadow_rect, radius)
 				if ds > 0.0 and ds < GLOW:
-					out = Color(0.03, 0.02, 0.12, shadow * pow(1.0 - ds / GLOW, 2.0))
+					out = Color(0.2, 0.1, 0.0, shadow * pow(1.0 - ds / GLOW, 2.0))
 			if lip > 0:
 				var dl := _sdf(p, lip_rect, radius)
 				var lip_alpha := clampf(0.5 - dl, 0.0, 1.0)
@@ -176,9 +198,12 @@ static func _render(radius: int, face: Color, lip_color: Color, border: Color, b
 			var db := _sdf(p, body, radius)
 			var body_alpha := clampf(0.5 - db, 0.0, 1.0)
 			if body_alpha > 0.0:
-				var colour := face
+				var colour := top.lerp(face, clampf((p.y - body.position.y) / maxf(1.0, body.size.y * 0.7), 0.0, 1.0))
+				if gloss > 0.0:
+					var dg := _sdf(p, gloss_rect, gloss_rect.size.y * 0.5)
+					colour = colour.lerp(Color.WHITE, gloss * clampf(0.5 - dg, 0.0, 1.0))
 				if border_width > 0.0:
-					colour = _over(border, face).lerp(face, clampf(0.5 - (db + border_width), 0.0, 1.0))
+					colour = _over(border, colour).lerp(colour, clampf(0.5 - (db + border_width), 0.0, 1.0))
 				out = _over(Color(colour, colour.a * body_alpha), out)
 			image.set_pixel(x, y, out)
 	return image

@@ -33,7 +33,7 @@ static func bonus_coins(old_level: int, new_level: int) -> int:
 
 func _build() -> void:
 	var dim := ColorRect.new()
-	dim.color = Color(DS.INK, 0.9)
+	dim.color = DS.DIM
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 	var center := CenterContainer.new()

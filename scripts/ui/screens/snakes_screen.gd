@@ -21,7 +21,10 @@ var _flash: ColorRect
 
 func build() -> void:
 	mascot_context = &"snakes"
-	set_header("SNAKES")
+	set_header("My snakes")
+	var guide := UIKit.label("Pick a friend. Each snake plays a little differently.", 24, DS.TEXT)
+	guide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(guide)
 	var snakes := GameData.table("snakes")
 	for i in snakes.size():
 		if snakes[i]["id"] == Save.equipped("snake"):
@@ -105,7 +108,7 @@ func _make_arrow(direction: int) -> Button:
 	var edge := 4.0
 	var button := UIKit.button("", DS.MUTED, Vector2(diameter, diameter), 30)
 	button.focus_mode = Control.FOCUS_NONE
-	var icon := UIKit.center_icon(button, &"back", DS.TEXT, 42.0)
+	var icon := UIKit.center_icon(button, &"back", DS.TEXT_DARK, 42.0)
 	if direction > 0:
 		icon.pivot_offset = Vector2(21, 21)
 		icon.scale = Vector2(-1, 1)
@@ -200,11 +203,11 @@ func _refresh() -> void:
 	for child in _state_row.get_children():
 		child.queue_free()
 	if equipped:
-		_state_row.add_child(Chip.new("EQUIPPED", DS.SUCCESS, &"check"))
+		_state_row.add_child(Chip.new("Your snake", DS.SUCCESS, &"check"))
 	elif unlocked:
-		_state_row.add_child(Chip.new("UNLOCKED", DS.PRIMARY, &"check"))
+		_state_row.add_child(Chip.new("Ready to choose", DS.PRIMARY, &"check"))
 	else:
-		_state_row.add_child(Chip.new("LOCKED", DS.DANGER, &"lock"))
+		_state_row.add_child(Chip.new("Not unlocked yet", DS.GOLD, &"lock"))
 
 	for child in _stats_box.get_children():
 		child.queue_free()
@@ -213,19 +216,19 @@ func _refresh() -> void:
 		_stats_box.add_child(StatRow.new(pair[0], int(stats.get(pair[1], 1)), color))
 
 	var special: Variant = snake.get("special")
-	_ability_title.text = ("ABILITY: " + str(special["label"])) if special is Dictionary else "ABILITY: NONE"
+	_ability_title.text = ("Special power: " + str(special["label"])) if special is Dictionary else "A simple snake friend"
 	_ability_desc.text = str(snake.get("ability_desc", ""))
 
 	_refresh_requirements(snake, unlocked)
 	if equipped:
-		_action.text = "EQUIPPED"
+		_action.text = "Your chosen snake"
 		_action.disabled = true
 	elif unlocked:
-		_action.text = "SELECT"
+		_action.text = "Choose this friend"
 		_action.disabled = false
 	else:
 		var level_ok := int(Save.profile["level"]) >= int(snake["level"])
-		_action.text = "UNLOCK  %s" % Config.format_number(int(snake["cost"])) if level_ok else "REACH LEVEL %d" % int(snake["level"])
+		_action.text = "Unlock: %s coins" % Config.format_number(int(snake["cost"])) if level_ok else "Reach level %d to unlock" % int(snake["level"])
 		_action.disabled = not level_ok or int(Save.profile["coins"]) < int(snake["cost"])
 
 

@@ -26,3 +26,7 @@ __pycache__/
 android/build/
 android/.build_version
 .gradle/
+preview/
+
+# scratch output of analysis tools
+.analysis-*/

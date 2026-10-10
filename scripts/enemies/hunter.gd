@@ -34,7 +34,7 @@ func _draw_body(canvas: CanvasItem, tint: Color, time: float) -> void:
 	var side := forward.orthogonal()
 	var tip := center + forward * 15.0
 	var tri := PackedVector2Array([tip, center - forward * 8.0 + side * 12.0, center - forward * 8.0 - side * 12.0])
-	if Gfx.glow_enabled:
+	if Gfx.glowing():
 		canvas.draw_circle(center, 20.0, Color(tint, 0.18))
 	canvas.draw_colored_polygon(tri, tint)
 	canvas.draw_circle(center + forward * 2.0, 3.0 + sin(time * 10.0) * 0.8, Color.WHITE)
