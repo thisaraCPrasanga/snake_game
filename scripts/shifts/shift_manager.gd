@@ -121,6 +121,7 @@ func _begin_active() -> void:
 	override_available = false
 	state = State.ACTIVE
 	timer = current.duration
+	PerfStats.event("shift_start")
 	current.on_start(world)
 	started.emit(current)
 

@@ -17,6 +17,7 @@ var _skip: Button
 
 
 func present(score: int, length: int, revive_number: int, revives_total: int, cost: int, coins: int) -> void:
+	PerfStats.event("revive_panel")
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var dim := ColorRect.new()
 	dim.color = DS.DIM

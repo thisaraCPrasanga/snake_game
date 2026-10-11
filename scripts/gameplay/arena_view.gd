@@ -78,6 +78,7 @@ const BAKE_MARGIN := 24.0
 
 ## Paints the unchanging arena once into a texture at twice the size: much less to draw every frame, and smooth edges.
 func _bake_static() -> void:
+	PerfStats.event("arena_bake")
 	if _bake_viewport != null:
 		_bake_viewport.queue_free()
 	_bake_viewport = SubViewport.new()
