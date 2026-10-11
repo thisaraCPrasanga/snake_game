@@ -1,17 +1,21 @@
 class_name BannerAdController
 extends Node
-## One bottom banner ad for the main menu and for runs, through the Poing AdMob plugin's AdView.
+## One bottom banner ad for the main menu, through the Poing AdMob plugin's AdView.
 ##
 ## It is deliberately separate from the rewarded ads: it never grants anything, and any failure only means
 ## "no banner" (the game keeps working). The banner is created once and hidden/shown, not rebuilt on every
-## visit. It is visible only when ALL of these hold: the menu or a run is on screen, no rewarded ad is running,
-## and the app is in the foreground. Its space at the bottom is always reserved (see reserved_height), so the
-## controls never move, with or without an ad.
+## visit. It is visible only when ALL of these hold: a screen from BANNER_SCREENS is showing, no rewarded ad is
+## running, and the app is in the foreground. There is no banner during a run (the game screen, pause, revive
+## and result pop-ups): AdMob warns against banners beside controls that are used all the time. On the banner
+## screens its space at the bottom is always reserved (see reserved_height), so the layout never jumps.
 
 ## Emitted when the height reserved for the banner may have changed.
 signal layout_changed
 
 enum State { IDLE, WAITING_SDK, LOADING, LOADED, FAILED }
+
+## Screens (the names Main uses) that show the banner. Anything else, including &"play", has no banner and no reserved space.
+const BANNER_SCREENS: Array[StringName] = [&"menu"]
 
 var state := State.IDLE
 
@@ -67,8 +71,7 @@ func _notification(what: int) -> void:
 		_apply()
 
 
-## Tells the banner which screen is showing: &"menu", &"play" or anything else (no banner). The banner shows on the
-## main menu and during a run, and loads in the background on both.
+## Tells the banner which screen is showing. The banner shows on BANNER_SCREENS only (the main menu).
 func set_screen(screen: StringName) -> void:
 	_screen = screen
 	_apply()
@@ -84,11 +87,11 @@ func is_showing() -> bool:
 	return _shown
 
 
-## Height to keep free at the bottom of a screen, in that screen's canvas units. It is ALWAYS reserved on the menu and
-## during a run, whether the ad has loaded, is loading or failed (no internet): the controls then stay in exactly the
-## same place every time, so players learn where they are.
+## Height to keep free at the bottom of a screen, in that screen's canvas units. It is ALWAYS reserved on the banner
+## screens, whether the ad has loaded, is loading or failed (no internet), so the menu looks the same every time.
+## Screens without a banner (the game screen and its pop-ups) reserve nothing.
 func reserved_height(canvas: CanvasItem) -> float:
-	if _screen != &"menu" and _screen != &"play":
+	if not _is_banner_screen():
 		return 0.0
 	var pixels := float(_height_px) if _height_px > 0 else _estimated_height_px()
 	var window_height := float(DisplayServer.window_get_size().y)
@@ -99,9 +102,13 @@ func reserved_height(canvas: CanvasItem) -> float:
 
 # --- Internals -------------------------------------------------------------------------------
 
-## Loading may go on while the menu or a run is on screen; showing has stricter rules.
+func _is_banner_screen() -> bool:
+	return _screen in BANNER_SCREENS
+
+
+## Loading only happens while a banner screen is showing; showing has stricter rules.
 func _may_load() -> bool:
-	return (_screen == &"menu" or _screen == &"play") and _foreground
+	return _is_banner_screen() and _foreground
 
 
 func _may_show() -> bool:

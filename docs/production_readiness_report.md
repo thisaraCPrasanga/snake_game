@@ -220,11 +220,11 @@ Position at the bottom, no overlap with controls, no double reservation, failure
 connection returns (about 30 s), hidden on How-to-play, live resize re-request (168 -> 112 -> 168 px): PASS (see
 `responsive_report.md` H.3 and the screenshots taken again in this round). Banner and UMP under R8: PASS.
 
-**Policy risk (P1, needs your decision): AdMob's placement guidance names a game screen with continuous interaction as a problem
-spot for ads near controls.** The game shows a banner under the arrow keys during play (16 dp gap). Per the AdMob help center, a
-fixed spacing value cannot be claimed to guarantee compliance. Safer option: show the banner on the menu, store, result and
-pause screens only, and keep the gameplay screen ad-free (rewarded ads remain). Not changed (monetization setting); the previous
-round implemented the gameplay banner at your request.
+**Policy risk, resolved by a later change (2026-10-11): AdMob's placement guidance names a game screen with continuous interaction
+as a problem spot for ads near controls.** The gameplay banner was removed at your request: the banner now shows on the main menu
+only (`BannerAdController.BANNER_SCREENS`), the game screen, pause, revive and result pop-ups have no banner and reserve no space,
+and rewarded ads stay. The text above describes the earlier behaviour that was tested. Re-checked on the emulator with the real
+SDK: banner `shown` on the menu, `hidden` when a run starts, no ad on the game screen; `ads_test` and `layout_audit` updated.
 
 ## 18. Rewarded ad validation
 
@@ -344,7 +344,7 @@ NOT TESTED, with an executable procedure in `docs/device_test_checklist.md`.
 | 4 | Menu mascot's sprout overlaps the "i" of the new "Shift" logo (cosmetic) | P3 | OPEN (previously overlapped "SHIFT" too) |
 | 5 | Benchmark script-time monitor included the vsync wait | tooling | FIXED (direct timing) |
 | 6 | My own edit broke the indentation of one ad log line during this round (found by the project load check) | tooling | FIXED before any build |
-| 7 | AdMob policy risk of the gameplay banner | P1 (policy) | OPEN, needs your decision (section 17) |
+| 7 | AdMob policy risk of the gameplay banner | P1 (policy) | FIXED later (banner removed from play, section 17) |
 | 8 | Phone frame hitches of 90-145 ms | P2 | OPEN: root cause not found without the phone (section 10) |
 
 Rename details: the official name is exactly **Snake Shift**. Changed: Android app label and `package/name`, product name and file
@@ -357,7 +357,7 @@ logo with the save intact; launcher icon intact. The launcher label on a real ph
 
 ## 28. Unresolved issues
 
-Section 27 rows 4, 7, 8; all NOT TESTED rows; touch-latency measurement; 30-minute and 60-minute soaks; thermal/battery.
+Section 27 rows 4 and 8; all NOT TESTED rows; touch-latency measurement; 30-minute and 60-minute soaks; thermal/battery.
 
 ## 29. Release blockers
 
@@ -367,7 +367,7 @@ target audience, closed-test setup, 12 testers for 14 days on a personal account
 For **public release**:
 1. Real AdMob App ID and ad unit ids, `environment` = production, build with the guard.
 2. Test on Xiaomi / Redmi / POCO hardware (delayed-close procedure) and at least one more brand; no reproducible crash allowed.
-3. Decide the gameplay-banner question (section 17) and the target audience (section 22).
+3. Decide the target audience (section 22). (The gameplay-banner question is closed: no banner during play.)
 4. Real-phone check of the release bundle from Play (the signed bundle could not be installed over the older debug-signed app on the phone).
 5. Resolve or explain the phone frame hitches with the new `PERF HITCH` instrumentation.
 6. Data Safety, privacy policy hosting, contact e-mail, store graphics.

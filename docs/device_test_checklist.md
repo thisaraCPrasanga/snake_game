@@ -72,7 +72,7 @@ swipe controls and arrow keys, eating, abilities, pause/resume, crash, revive, r
 
 | Check | Result |
 |---|---|
-| Banner loads on menu and in play; stays at the bottom; controls never move when it fails | |
+| Banner loads on the main menu and stays at the bottom; it is hidden as soon as a run starts and during pause, revive and result; it returns on the menu | |
 | Airplane mode: no banner, game fully playable, banner appears after the connection returns | |
 | Rewarded ad (revive): plays, closing early gives no reward, finishing gives exactly one revive | |
 | Home/lock during the ad, then return: the game recovers, no double reward | |

@@ -138,6 +138,8 @@ func _check_game(main: Control, holder: SubViewport, control_style: int) -> void
 		_fail(label, "the game scene did not start")
 		return
 	await _frames(40)
+	if Ads.banner_space(game) != 0.0 or Ads.test_banner_space < 0.0:
+		_fail(label, "the game screen must not reserve any banner space (got %.1f)" % Ads.banner_space(game))
 	_check_gameplay_layout(game, holder, label)
 	_check_tree(game, label, holder, false)
 	if control_style == 2:
@@ -163,7 +165,7 @@ func _check_game(main: Control, holder: SubViewport, control_style: int) -> void
 func _check_gameplay_layout(game: Game, holder: SubViewport, label: String) -> void:
 	var view := holder.get_visible_rect()
 	var inset: Vector4 = SafeArea.test_insets
-	var banner := Ads.test_banner_space
+	var banner := Ads.banner_space(game)
 	var arena := Rect2(game._arena_base, Config.ARENA_SIZE * game._arena_scale)
 	var usable := Rect2(inset.x, inset.y, view.size.x - inset.x - inset.z, view.size.y - inset.y - SafeArea.bottom(game) - banner)
 	if not usable.grow(1.0).encloses(arena):
@@ -263,7 +265,7 @@ func _find_scroll(root: Node) -> ScrollContainer:
 func _check_tree(root: Node, screen: String, holder: SubViewport, is_overlay: bool) -> void:
 	var view := holder.get_visible_rect()
 	var inset: Vector4 = SafeArea.test_insets
-	var banner := Ads.test_banner_space if (screen.begins_with("menu") or screen.begins_with("game") or is_overlay) else 0.0
+	var banner := Ads.banner_space(root as CanvasItem)  # the real rule: only banner screens (the menu) reserve space
 	var safe := Rect2(inset.x, inset.y, view.size.x - inset.x - inset.z, view.size.y - inset.y - SafeArea.bottom(root as CanvasItem) - banner)
 	var interactive: Array[Dictionary] = []
 	_collect(root, interactive, view)

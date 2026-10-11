@@ -203,3 +203,9 @@ Must be fixed before a PUBLIC release:
 4. Test on real hardware not available here: three-button navigation, a small/low-memory phone, a tablet or foldable (Android 16
    landscape/split-screen), a phone with another cut-out shape.
 5. Investigate the occasional 90-145 ms frame hitches on the Samsung phone.
+
+## I. Update 2026-10-11: no banner during play
+
+The banner now shows on the main menu only. The game screen and its pop-ups (pause, revive, result) have no banner and reserve no
+space; the sections above that describe a gameplay banner describe the earlier behaviour. `layout_audit` (18 devices) and `ads_test`
+were updated to the new rule and pass; on the emulator with the real SDK the banner is shown on the menu and hidden when a run starts.

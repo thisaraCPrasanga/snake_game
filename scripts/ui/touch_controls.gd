@@ -77,7 +77,8 @@ func block_height() -> float:
 	return CHIPS_ROW + (dpad_radius() * 2.0 if show_dpad else 44.0 + SWIPE_SLOT)
 
 
-## Space at the bottom for the banner ad (0 without internet). A gap is added above it: an ad must never sit right next
+## Space at the bottom for a banner ad: 0 on screens without a banner, which now includes the game screen. If a banner is
+## ever shown here again, a gap is added above it: an ad must never sit right next
 ## to a game control, or players tap it by accident.
 func banner_room() -> float:
 	var banner := Ads.banner_space(self)

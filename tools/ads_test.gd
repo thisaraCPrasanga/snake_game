@@ -162,6 +162,15 @@ func _test_unavailable() -> void:
 	Ads.banner_screen_changed(&"play")
 	Ads.banner_screen_changed(&"settings")
 	_check(true, "banner calls are harmless when banners are off")
+	_check(BannerAdController.BANNER_SCREENS == [&"menu"], "only the main menu is a banner screen (no banner during a run)")
+	Ads.test_banner_space = 100.0
+	Ads.banner_screen_changed(&"menu")
+	_check(Ads.banner_space(_host) == 100.0, "the menu reserves the banner space")
+	for screen in [&"play", &"settings", &"store", &"help", &"modes"]:
+		Ads.banner_screen_changed(screen)
+		_check(Ads.banner_space(_host) == 0.0, "%s reserves no banner space" % screen)
+	Ads.test_banner_space = -1.0
+	Ads.banner_screen_changed(&"")
 	_check("production" in admob_ids and str(config.get("environment", "")) in ["development", "test", "production"], "ads.json has a production unit slot and a valid environment")
 
 

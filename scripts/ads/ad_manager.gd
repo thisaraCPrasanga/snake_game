@@ -51,8 +51,13 @@ func show_privacy_options() -> void:
 		(provider as AdMobAdProvider).show_privacy_options()
 
 
-## Main calls this whenever the screen changes (&"menu", &"play", or any other screen name).
+var _screen: StringName = &""
+
+
+## Main calls this whenever the screen changes (&"menu", &"play", or any other screen name). Only the screens in
+## BannerAdController.BANNER_SCREENS (the main menu) show a banner.
 func banner_screen_changed(screen: StringName) -> void:
+	_screen = screen
 	if banner != null:
 		banner.set_screen(screen)
 
@@ -60,7 +65,7 @@ func banner_screen_changed(screen: StringName) -> void:
 ## Bottom space (in `canvas` units) a screen must keep free for the banner; 0 when banners are off.
 func banner_space(canvas: CanvasItem) -> float:
 	if test_banner_space >= 0.0:
-		return test_banner_space
+		return test_banner_space if _screen in BannerAdController.BANNER_SCREENS else 0.0
 	return banner.reserved_height(canvas) if banner != null else 0.0
 
 
