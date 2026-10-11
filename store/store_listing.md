@@ -40,13 +40,18 @@ Ready to SHIFT?
 Category: Games > Arcade (tags: Snake, Casual, Single player, Offline)
 
 ## Contact (public)
-Email: [SUPPORT EMAIL]
-Website: optional (the GitHub Pages site works)
-Privacy policy: https://<your-github-username>.github.io/snake_game/privacy.html
+Email: support.tsrappsdigit@gmail.com
+Website: optional
+Privacy policy: <the https address of the deployed privacy-site/, e.g. https://snake-shift.pages.dev: see privacy-site/README.md>
 
-## Graphics you need (I can generate the screenshots and graphics)
-| Asset | Size |
-|---|---|
-| App icon | 512 x 512 PNG (already in `assets/icon/icon_512.png`) |
-| Feature graphic | 1024 x 500 PNG |
-| Phone screenshots | at least 2, 16:9 to 9:16 (menu, gameplay, revive, store) |
+## Graphics (made, ready to upload)
+Made by `python tools/make_store_graphics.py` (icon and feature graphic) and `tools/store_shots.tscn` (screenshots: the real game
+screens, rendered 1080 x 1920, no ads, nothing edited). Godot ignores this folder (`store/.gdignore`), so none of it goes into the game.
+
+| Asset | File | Size |
+|---|---|---|
+| App icon (full square, Play rounds it) | `store/play_icon_512.png` | 512 x 512 PNG |
+| Feature graphic | `store/play_feature_graphic_1024x500.png` | 1024 x 500 PNG |
+| Phone screenshots (use in this order) | `store/screenshots/01_main_menu.png`, `02_gameplay.png`, `03_boss_battle.png`, `04_play_styles.png`, `05_my_snakes.png`, `06_little_goals.png` | 1080 x 1920 PNG each |
+
+Not made: 7-inch and 10-inch tablet screenshots (optional on Play), a promo video.
