@@ -59,7 +59,7 @@ func build() -> void:
 	var rate := UIKit.button("RATE", DS.GOLD, Vector2(190, 56), 24, &"star")
 	rate.size_flags_horizontal = Control.SIZE_SHRINK_END
 	rate.pressed.connect(_on_rate)
-	more.add_child(_row("Rate SNAKE//SHIFT", "Enjoying it? Tell us on Google Play", &"star", rate))
+	more.add_child(_row("Rate Snake Shift", "Enjoying it? Tell us on Google Play", &"star", rate))
 	if Ads.privacy_options_available():
 		var privacy := UIKit.button("OPEN", DS.PRIMARY, Vector2(190, 56), 24, &"lock")
 		privacy.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -75,7 +75,7 @@ func build() -> void:
 	_reset_button.pressed.connect(_on_reset)
 	content.add_child(UIKit.spacer(10))
 	content.add_child(_reset_button)
-	content.add_child(UIKit.label("SNAKE//SHIFT  -  made with love", DS.FONT_TINY + 2, DS.MUTED))
+	content.add_child(UIKit.label("Snake Shift  -  made with love", DS.FONT_TINY + 2, DS.MUTED))
 
 
 ## A titled glass card; returns the VBox the rows are added to.

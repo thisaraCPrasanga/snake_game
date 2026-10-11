@@ -1,4 +1,4 @@
-# SNAKE//SHIFT: responsive layout and Android compatibility report
+# Snake Shift: responsive layout and Android compatibility report
 
 Godot 4.7.2 (GL Compatibility), portrait only, `canvas_items` + `expand`, base 720 x 1280. One game (Snake) with several
 modes and worlds, not several separate mini-games: every screen of the app was audited.

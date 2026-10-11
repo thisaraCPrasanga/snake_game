@@ -1,6 +1,6 @@
 """Exports the Android build with the Gradle build template and AdMob.
 
-    python tools/export_android.py <output.apk> [--ads development|test|production] [--x86] [--godot <exe>]
+    python tools/export_android.py <output.apk> [--ads development|test|production] [--x86] [--shrink] [--godot <exe>]
 
   --ads   temporarily sets "environment" in data/ads.json for this build only (it is restored afterwards)
   --x86   also include x86_64 (needed to run the build on the Android emulator)
@@ -42,6 +42,7 @@ def main() -> int:
     parser.add_argument("--x86", action="store_true")
     parser.add_argument("--consent-eea", action="store_true", help="test builds only: pretend the device is in the EEA (shows the consent form and Privacy settings)")
     parser.add_argument("--aab", action="store_true", help="build a signed Google Play bundle (.aab) with your upload key (see tools/create_release_key.py); needs --ads")
+    parser.add_argument("--shrink", action="store_true", help="EXPERIMENTAL: shrink the Java/Kotlin code with R8 (download about 4.6 MB smaller). Test it on real phones before publishing with it; see docs/production_readiness_report.md")
     parser.add_argument("--godot", default=GODOT)
     parser.add_argument("--timeout", type=int, default=1200)
     args = parser.parse_args()
@@ -64,8 +65,13 @@ def main() -> int:
     presets = os.path.join(ROOT, "export_presets.cfg")
     ads_path = os.path.join(ROOT, "data", "ads.json")
     backups = {}
+    gradle_file = os.path.join(ROOT, "android", "build", "build.gradle")
+    rules_file = os.path.join(ROOT, "android", "build", "proguard-rules.pro")
     for path in (presets, ads_path):
         backups[path] = open(path, "rb").read()
+    if args.shrink:
+        backups[gradle_file] = open(gradle_file, "rb").read()
+        backups[rules_file] = open(rules_file, "rb").read() if os.path.exists(rules_file) else None
     try:
         text = backups[presets].decode("utf-8")
         text = re.sub(r"^gradle_build/use_gradle_build=.*$", "gradle_build/use_gradle_build=true", text, flags=re.M)
@@ -78,6 +84,18 @@ def main() -> int:
             for field in ("keystore/release", "keystore/release_user", "keystore/release_password"):
                 text = re.sub(r"^%s=.*$" % re.escape(field), '%s=""' % field, text, flags=re.M)
         open(presets, "w", encoding="utf-8", newline="").write(text)
+        if args.shrink:
+            # the release block of buildTypes (signingConfigs has a release block too, so match the comment under it)
+            marker = "        release {\n            // Signing and zip-aligning are skipped for prebuilt builds, but\n"
+            gradle = backups[gradle_file].decode("utf-8")
+            if gradle.count(marker) != 1:
+                sys.exit("android/build/build.gradle: cannot find the buildTypes release block (Godot template changed?)")
+            shrink_lines = ("            minifyEnabled true\n            shrinkResources true\n"
+                            "            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'\n")
+            first_line, rest = marker.split("\n", 1)
+            gradle = gradle.replace(marker, first_line + "\n" + shrink_lines + rest, 1)
+            open(gradle_file, "w", encoding="utf-8", newline="\n").write(gradle)
+            shutil.copyfile(os.path.join(ROOT, "tools", "android_patches", "proguard-rules.pro"), rules_file)
         if args.ads == "production":
             problems = production_problems(json.loads(backups[ads_path].decode("utf-8")))
             if problems:
@@ -123,7 +141,11 @@ def main() -> int:
         return 1
     finally:
         for path, content in backups.items():
-            open(path, "wb").write(content)
+            if content is None:
+                if os.path.exists(path):
+                    os.remove(path)
+            else:
+                open(path, "wb").write(content)
 
 
 if __name__ == "__main__":

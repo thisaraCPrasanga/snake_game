@@ -433,29 +433,26 @@ func _notification(what: int) -> void:
 
 # --- Frame loop -----------------------------------------------------------------------
 
-var _perf_time := 0.0
-var _perf_frames := 0
-var _perf_worst := 0.0
+var _perf := PerfStats.new()
 
 
 ## Test builds print the frame rate every 5 seconds ("PERF fps=... worst_ms=...") so slow phones can be measured.
 func _log_performance(delta: float) -> void:
 	if AdConfig.environment() == "production":
 		return
-	_perf_time += delta
-	_perf_frames += 1
-	_perf_worst = maxf(_perf_worst, delta * 1000.0)
-	if _perf_time >= 5.0:
-		print("PERF fps=%d worst_ms=%d" % [int(_perf_frames / _perf_time), int(_perf_worst)])
-		_perf_time = 0.0
-		_perf_frames = 0
-		_perf_worst = 0.0
+	_perf.add(delta, "state=%d" % state)
+	if _perf.seconds() >= 5.0:
+		print("PERF ", _perf.summary())
+		for hitch in _perf.hitches:
+			print("PERF HITCH ", hitch)
+		_perf.reset()
 
 
 func _process(delta: float) -> void:
 	if world == null:
 		return
 	_log_performance(delta)
+	var logic_start := Time.get_ticks_usec()
 	var dt := minf(delta, 0.05)
 	match state:
 		State.PLAYING:
@@ -473,6 +470,7 @@ func _process(delta: float) -> void:
 			if _dying_timer <= 0.0:
 				_after_death()
 	_update_shake(dt)
+	PerfStats.add_script(Time.get_ticks_usec() - logic_start)
 
 
 func _update_shake(dt: float) -> void:

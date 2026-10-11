@@ -66,7 +66,7 @@ public class GodotApp extends GodotActivity {
 		}
 	};
 
-	// SNAKE//SHIFT fix: if the player leaves the app (Home, recent apps) while the engine is still starting up and
+	// Snake Shift fix: if the player leaves the app (Home, recent apps) while the engine is still starting up and
 	// then comes back, Godot's rendering surface is left dead and the screen stays black (the game runs: touches
 	// still make sounds). It is an engine start-up bug that also happens without ads. The only reliable cure is a
 	// clean start, so in that one situation the app restarts itself in a fresh process.

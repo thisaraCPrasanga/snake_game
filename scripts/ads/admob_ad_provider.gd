@@ -158,6 +158,7 @@ func _load() -> void:
 		_loading = false
 		_failures = 0
 		_ad = ad
+		PerfStats.event("rewarded_loaded")
 		print("AdMob: rewarded ad loaded")
 		load_finished.emit(true, "")
 	callback.on_ad_failed_to_load = func(error: LoadAdError) -> void:

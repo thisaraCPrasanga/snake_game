@@ -1,7 +1,7 @@
 # Google Play store listing (draft)
 
 ## App name (max 30 characters)
-SNAKE//SHIFT
+Snake Shift
 
 ## Short description (max 80 characters)
 Neon arcade snake where the whole arena SHIFTS every few seconds.
@@ -32,7 +32,7 @@ PLAY YOUR WAY
 - Works offline
 
 FREE TO PLAY, FAIR ADS
-SNAKE//SHIFT is free. Ads are never forced: a small banner sits on the main menu, and you can choose to watch an optional ad to continue a crashed run (up to 3 times per run) or earn bonus coins. There are no real-money purchases.
+Snake Shift is free. Ads are never forced: a small banner sits on the main menu, and you can choose to watch an optional ad to continue a crashed run (up to 3 times per run) or earn bonus coins. There are no real-money purchases.
 
 Ready to SHIFT?
 

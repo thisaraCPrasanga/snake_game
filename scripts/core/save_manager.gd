@@ -53,6 +53,7 @@ func _ready() -> void:
 			SAVE_PATH = "user://test_save.json"
 			BACKUP_PATH = "user://test_save.bak"
 			TEMP_PATH = "user://test_save.tmp"
+	_copy_legacy_desktop_save()
 	load_game()
 
 
@@ -123,6 +124,24 @@ func high_score(mode_id: String) -> int:
 
 # --- Persistence -------------------------------------------------------------
 
+## The game used to be named SNAKE//SHIFT, which put the Windows save in ...\Godot\app_userdata\SNAKE--SHIFT. After the
+## rename to Snake Shift the folder name changes, so the first start copies the old files across. Copy only: the old
+## folder is never changed or deleted, and nothing happens if a save already exists in the new folder. (Android keeps
+## user:// in the app's own files folder, whatever the game is called, so it needs nothing.)
+func _copy_legacy_desktop_save() -> void:
+	if OS.get_name() != "Windows" or SAVE_PATH != "user://snakeshift_save.json":
+		return
+	for path in [SAVE_PATH, TEMP_PATH, BACKUP_PATH]:
+		if FileAccess.file_exists(path):
+			return
+	var old_dir := OS.get_data_dir().path_join("Godot/app_userdata/SNAKE--SHIFT")
+	for file_name in ["snakeshift_save.json", "snakeshift_save.bak"]:
+		var source := old_dir.path_join(file_name)
+		if FileAccess.file_exists(source):
+			DirAccess.copy_absolute(source, ProjectSettings.globalize_path("user://" + file_name))
+			print("Save: copied %s from the old SNAKE--SHIFT folder" % file_name)
+
+
 func load_game() -> void:
 	data = defaults()
 	for path in [SAVE_PATH, TEMP_PATH, BACKUP_PATH]:
@@ -138,6 +157,7 @@ func load_game() -> void:
 
 func save_game() -> void:
 	_dirty = false
+	PerfStats.event("save")
 	var file := FileAccess.open(TEMP_PATH, FileAccess.WRITE)
 	if file == null:
 		push_warning("Save: cannot write %s" % TEMP_PATH)

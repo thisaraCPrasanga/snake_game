@@ -114,6 +114,7 @@ func _apply() -> void:
 	if _may_show():
 		if state == State.LOADED and _view != null and not _shown:
 			_shown = true
+			PerfStats.event("banner_shown")
 			print("Banner: shown")
 			_view.show()
 	elif _shown:
@@ -157,6 +158,7 @@ func _create_view() -> void:
 		state = State.LOADED
 		_failures = 0
 		_remember_height(maxi(_view.get_height_in_pixels(), 0))
+		PerfStats.event("banner_loaded")
 		print("Banner: loaded (%d px high)" % _height_px)
 		layout_changed.emit()
 		_apply()

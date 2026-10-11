@@ -1,11 +1,11 @@
 class_name TitleArt
 extends Control
-## Bouncy 3D "sticker" SNAKE // SHIFT logo: a coloured gradient face with a darker rim and a thick extruded edge
+## Bouncy 3D "sticker" Snake Shift logo: a coloured gradient face with a darker rim and a thick extruded edge
 ## underneath. Letters float gently; tap it and they ripple. The gradient face is drawn by TitleFill (a shader).
 
 const LINES: Array[Dictionary] = [
-	{"text": "SNAKE", "top": Color("#fff6a8"), "bottom": Color("#ffb21f"), "rim": Color("#d96a00"), "deep": Color("#8f3d0c")},
-	{"text": "// SHIFT", "top": Color("#ffffff"), "bottom": Color("#ff8fb8"), "rim": Color("#e0407f"), "deep": Color("#9c1f58")},
+	{"text": "Snake", "top": Color("#fff6a8"), "bottom": Color("#ffb21f"), "rim": Color("#d96a00"), "deep": Color("#8f3d0c")},
+	{"text": "Shift", "top": Color("#ffffff"), "bottom": Color("#ff8fb8"), "rim": Color("#e0407f"), "deep": Color("#9c1f58")},
 ]
 const FONT_SIZE := 78
 const LINE_STEP := 80.0

@@ -1,6 +1,6 @@
 class_name DS
 extends RefCounted
-## SNAKE//SHIFT design system. Every screen takes its colours, sizes and timings from here.
+## Snake Shift design system. Every screen takes its colours, sizes and timings from here.
 
 # --- Colour roles -------------------------------------------------------------
 # "Candy" palette: a bright sky, cream cards in an orange frame, glossy sky-blue / green / orange / pink buttons and

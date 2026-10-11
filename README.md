@@ -1,4 +1,4 @@
-# SNAKE//SHIFT
+# Snake Shift
 
 A modern neon arcade evolution of classic Snake, built in **Godot 4.7 (GDScript, GL Compatibility renderer)**
 for Windows and low/mid-range Android phones. Everything is drawn procedurally and all audio is
@@ -72,6 +72,7 @@ Build an Android APK with a given environment (the file in the repo is left unto
 python tools/install_android_template.py                              # once per Godot version (Gradle template, needed by AdMob)
 python tools/export_android.py build/android/test.apk --ads test      # arm64 + armeabi-v7a, Google test ads
 python tools/export_android.py build/android/test.apk --ads test --x86   # also runs on the Android emulator
+python tools/export_android.py out.aab --ads test --aab --shrink   # EXPERIMENTAL: R8-shrunk Java code, about 4.6 MB smaller download; test on real phones first
 ```
 
 The AdMob **App** id is a separate setting: Project Settings > admob > general > android > app_id (Google's test App ID by default).
@@ -138,6 +139,8 @@ godot --headless --path . res://tools/scroll_test.tscn       # simulated finger 
 godot --path . res://tools/qa_stress.tscn --resolution 540x960   # hostile-player QA: rapid navigation, 20 restarts, pause/back spam, double revive, Back during an ad, button spam, window resizing
 godot --headless --path . res://tools/audio_test.tscn       # procedural audio generation
 godot --headless --path . res://tools/reset_test.tscn       # the hold-to-erase popup
+godot --headless --path . res://tools/save_test.tscn        # corrupt/partial/interrupted save files, backup recovery, bad values
+godot --path . res://tools/perf_bench.tscn --resolution 540x1200   # frame-time benchmark: p50/p95/p99/max, game-logic ms, draw calls per scenario
 godot --path . res://tools/leak_test.tscn                   # play/quit loop, object count must stay flat
 SHOT_DIR=out godot --path . res://tools/shot_screens.tscn --resolution 540x960   # screenshot of every screen
 ```
@@ -173,6 +176,8 @@ Real phones differ in screen shape, GPU, Android version and CPU. The tools belo
 ```
 tools/android_matrix.sh  <adb-serial> <out-dir> [apk]   # 14 screen sizes/densities (480x800 ... tablets), random-touch stress, crash logs
 tools/android_devtest.sh <adb-serial> <out-dir>          # plays a run, 1500 random events, Home/resume, log scan for crashes/script errors
+tools/android_startup_soak.sh <serial> <out-dir> [launches] [online|offline|slow|background|game]   # repeated cold starts, checks at 3/7/15/30/60 s
+tools/android_lifecycle_test.sh <emulator-serial> <out-dir>   # Home, app switch, screen off, call, trim memory, kill+restore, rotation, resize
 ```
 
 Use an emulator started with a real GPU (`emulator -avd <name> -gpu host`, plus `-feature GLESDynamicVersion` for API 24-28 images, which are otherwise capped at OpenGL ES 2.0). The ARM-only release APK cannot run on x86 emulators, so export a temporary x86_64 build (set `architectures/x86_64=true` in the Android preset, export, then restore it).
@@ -189,8 +194,8 @@ Known limits (engine-level, not game bugs):
 Presets live in `export_presets.cfg` (Windows Desktop, Android). Templates for 4.7.2 are required.
 
 ```
-godot --headless --path . --export-release "Windows Desktop" build/windows/SNAKE-SHIFT.exe
-godot --headless --path . --export-release "Android"         build/android/SNAKE-SHIFT-release.apk
+godot --headless --path . --export-release "Windows Desktop" build/windows/Snake-Shift.exe
+godot --headless --path . --export-release "Android"         build/android/Snake-Shift-release.apk
 ```
 
 The Android release preset is signed with Godot's **debug keystore** so it installs for testing. Before publishing, create your own
@@ -220,5 +225,5 @@ If the player presses Home while the engine is still starting and then returns, 
 
 ## Save data
 
-`user://snakeshift_save.json` (Windows: `%APPDATA%\Godot\app_userdata\SNAKE--SHIFT\`). Written atomically with a `.bak` backup;
+`user://snakeshift_save.json` (Windows: `%APPDATA%\Godot\app_userdata\Snake Shift\`; the first start copies an older save from `...\SNAKE--SHIFT\`). Written atomically with a `.bak` backup;
 corrupt or missing files fall back to the backup, then to defaults. Values are type-checked and clamped on load.

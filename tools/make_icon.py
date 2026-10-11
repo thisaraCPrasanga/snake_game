@@ -1,4 +1,4 @@
-"""Draws the SNAKE//SHIFT app icon (cute mascot on a neon-purple background).
+"""Draws the Snake Shift app icon (cute mascot on a neon-purple background).
 
     python tools/make_icon.py
 
