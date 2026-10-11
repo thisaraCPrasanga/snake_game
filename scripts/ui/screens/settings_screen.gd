@@ -60,6 +60,13 @@ func build() -> void:
 	rate.size_flags_horizontal = Control.SIZE_SHRINK_END
 	rate.pressed.connect(_on_rate)
 	more.add_child(_row("Rate Snake Shift", "Enjoying it? Tell us on Google Play", &"star", rate))
+	# Hidden until a real https address is set in data/links.json (see Links).
+	var policy_url := Links.privacy_policy_url()
+	if policy_url != "":
+		var policy := UIKit.button("OPEN", DS.PRIMARY, Vector2(190, 56), 24, &"lock")
+		policy.size_flags_horizontal = Control.SIZE_SHRINK_END
+		policy.pressed.connect(_on_privacy_policy.bind(policy_url))
+		more.add_child(_row("Privacy policy", "How the game and its ads use data", &"lock", policy))
 	if Ads.privacy_options_available():
 		var privacy := UIKit.button("OPEN", DS.PRIMARY, Vector2(190, 56), 24, &"lock")
 		privacy.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -210,6 +217,11 @@ func _build_dev_section() -> void:
 func _on_rate() -> void:
 	if OS.shell_open(Config.STORE_URL) != OK:
 		Toast.show_on(self, "Couldn't open Google Play.", DS.WARNING)
+
+
+func _on_privacy_policy(url: String) -> void:
+	if OS.shell_open(url) != OK:
+		Toast.show_on(self, "Couldn't open the privacy policy.", DS.WARNING)
 
 
 func _on_music(value: float) -> void:

@@ -397,3 +397,24 @@ reference phone) with a plain build ready as the fallback; then replace `test` b
 | Draw calls per frame (PC) | 211-249 | unchanged | n/a |
 | Battery / thermal | NOT MEASURED | NOT MEASURED | n/a |
 | Startup crash count (emulator) | 0 of 65 launches | 0 of 65 launches | n/a |
+
+## Update 2026-10-11: privacy policy website and in-game link
+
+* New static policy site `privacy-site/` (Cloudflare Pages Direct Upload, ZIP at `build/snake-shift-privacy-site.zip`), contact
+  `support.tsrappsdigit@gmail.com`, audience 13+. Checked: structure, links (5 Google links answer 200), no scripts or external
+  requests, contrast, no horizontal scroll at 320/360/390/768/1280 px in Edge. Not checked: a real Android phone's browser.
+  The policy is **not deployed**: it needs your Cloudflare account (see `privacy-site/README.md`).
+* The game has a hidden Settings row "Privacy policy" that stays hidden until `data/links.json` holds a real https address;
+  `links_test` passes (20 checks) and the production export guard refuses a build while it is empty. On the emulator, with a
+  temporary real address, the row appeared and OPEN started Android's browser (`VIEW` intent); the repository value is empty again.
+* Section 22 and 23 items "Privacy policy URL" and "support e-mail" are therefore: written, not yet published. Data safety
+  answers: `docs/play_data_safety_checklist.md`.
+* Full regression after this change: 14 checks, all exit 0 (the 13 listed in section 24 plus `links_test`).
+
+### Policy published, closed-test bundle v2 (2026-10-11)
+
+The policy is live at `https://snake-shift.pages.dev/` (HTTP 200, HTTPS, identical to `privacy-site/index.html`, no cookies, no scripts,
+security headers applied). `data/links.json` now holds that address, so the Settings row "Privacy policy" is enabled. Verified on the
+emulator: the row opens Android's browser (`VIEW` intent for `https://snake-shift.pages.dev/`) and Chrome shows the page at phone width.
+Bundle: `build/android/snakeshift_closed_test_v2.aab` (60.6 MB, version code 2, test ads, plain code, signed with the same upload key as
+version 1; package unchanged). Regression: 14 of 14 pass. The production guard still refuses until the real AdMob ids are set.

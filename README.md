@@ -140,10 +140,18 @@ godot --path . res://tools/qa_stress.tscn --resolution 540x960   # hostile-playe
 godot --headless --path . res://tools/audio_test.tscn       # procedural audio generation
 godot --headless --path . res://tools/reset_test.tscn       # the hold-to-erase popup
 godot --headless --path . res://tools/save_test.tscn        # corrupt/partial/interrupted save files, backup recovery, bad values
+godot --headless --path . res://tools/links_test.tscn       # privacy policy link: only real https addresses, row hidden until configured
+python tools/check_privacy_site.py                          # privacy-site/: structure, links, no scripts/external files, contrast
 godot --path . res://tools/perf_bench.tscn --resolution 540x1200   # frame-time benchmark: p50/p95/p99/max, game-logic ms, draw calls per scenario
 godot --path . res://tools/leak_test.tscn                   # play/quit loop, object count must stay flat
 SHOT_DIR=out godot --path . res://tools/shot_screens.tscn --resolution 540x960   # screenshot of every screen
 ```
+
+### Privacy policy website and link
+
+The policy is a small static site in `privacy-site/` (HTML + CSS, no scripts, no tracking) for free hosting on Cloudflare Pages: see `privacy-site/README.md` for the deployment steps and `docs/play_data_safety_checklist.md` for the Play Console answers. `python tools/make_privacy_zip.py` writes the upload ZIP to `build/snake-shift-privacy-site.zip`.
+
+Settings shows a **Privacy policy** row (it opens the address in the phone's browser) only when `data/links.json` has a real `https://` address in `privacy_policy_url`. It now holds the live policy address, `https://snake-shift.pages.dev/`. If it is ever emptied or invalid the row simply disappears (no guessed address ships), and `export_android.py --ads production` refuses to build while it is empty.
 
 ### Responsive layout (phones, tablets, system bars, banner)
 

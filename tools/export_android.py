@@ -32,6 +32,13 @@ def production_problems(ads: dict) -> list:
     app_id = match.group(1) if match else TEST_APP_ID
     if app_id == TEST_APP_ID or "3940256099942544" in app_id:
         problems.append('Project Settings > admob > general > android > app_id is still the Google test App ID')
+    try:
+        links = json.load(open(os.path.join(ROOT, "data", "links.json"), encoding="utf-8"))
+    except (OSError, ValueError):
+        links = {}
+    policy = str(links.get("privacy_policy_url", "")).strip()
+    if not re.match(r"^https://[^\s/]+\.[^\s/]+(/\S*)?$", policy) or re.search(r"replace|example|placeholder|todo", policy, flags=re.I):
+        problems.append('data/links.json privacy_policy_url is not set to the real https address of your privacy policy (Google Play requires one, and the game links to it from Settings)')
     return problems
 
 
@@ -43,6 +50,7 @@ def main() -> int:
     parser.add_argument("--consent-eea", action="store_true", help="test builds only: pretend the device is in the EEA (shows the consent form and Privacy settings)")
     parser.add_argument("--aab", action="store_true", help="build a signed Google Play bundle (.aab) with your upload key (see tools/create_release_key.py); needs --ads")
     parser.add_argument("--shrink", action="store_true", help="EXPERIMENTAL: shrink the Java/Kotlin code with R8 (download about 4.6 MB smaller). Test it on real phones before publishing with it; see docs/production_readiness_report.md")
+    parser.add_argument("--arm64-only", action="store_true", help="APK for friends: only arm64-v8a (almost every phone made since 2017); a much smaller file than the universal APK. Not for Play (it needs 32-bit for old phones)")
     parser.add_argument("--godot", default=GODOT)
     parser.add_argument("--timeout", type=int, default=1200)
     args = parser.parse_args()
@@ -77,6 +85,10 @@ def main() -> int:
         text = re.sub(r"^gradle_build/use_gradle_build=.*$", "gradle_build/use_gradle_build=true", text, flags=re.M)
         if args.x86:
             text = re.sub(r"^architectures/x86_64=.*$", "architectures/x86_64=true", text, flags=re.M)
+        if args.arm64_only:
+            if args.aab:
+                sys.exit("--arm64-only is for APKs shared with friends; a Play bundle keeps both ABIs.")
+            text = re.sub(r"^architectures/armeabi-v7a=.*$", "architectures/armeabi-v7a=false", text, flags=re.M)
         if args.aab:
             # Godot reads the signing key from the environment when these preset fields are empty, so the password
             # never lands in export_presets.cfg (which is committed to git).
