@@ -145,7 +145,7 @@ func _make_card(item: Dictionary, tab: Dictionary) -> Control:
 	preview.locked = not unlocked
 	holder.add_child(preview)
 	if not unlocked:
-		UIKit.center_icon(holder, &"lock", Color(1, 1, 1, 0.85), 40.0)
+		UIKit.center_icon(holder, &"lock", DS.INK, 40.0)
 
 	box.add_child(UIKit.title(str(item["name"]), DS.FONT_BODY - 2, DS.TEXT))
 	var cost := int(item["cost"])
@@ -153,12 +153,16 @@ func _make_card(item: Dictionary, tab: Dictionary) -> Control:
 	if equipped:
 		action.text = "Using this"
 		action.disabled = true
+		UIKit.keep_colour_when_disabled(action, DS.SUCCESS)
 	elif unlocked:
 		action.text = "Use this"
 	else:
 		action.text = "Buy: " + Config.format_number(cost)
 		UIKit.add_icon(action, &"coin", DS.GOLD, 30.0)
 		action.disabled = int(Save.profile["coins"]) < cost
+		if action.disabled:
+			UIKit.keep_colour_when_disabled(action, DS.GOLD)
+			action.modulate.a = 0.75  # clearly "not yet", but still readable
 	action.pressed.connect(func() -> void:
 		if unlocked or Save.spend_coins(cost):
 			var was_locked := not unlocked

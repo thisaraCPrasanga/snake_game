@@ -27,17 +27,17 @@ func build() -> void:
 	worlds.add_theme_constant_override("separation", 6)
 	content.add_child(worlds)
 	var level := int(Save.profile["level"])
-	var chosen := GameData.by_id("worlds", Save.data["selected_world"])
-	if chosen.is_empty() or level < int(chosen.get("level", 1)):
+	if not GameData.world_is_open(Save.data["selected_world"], level):
 		Save.data["selected_world"] = "neon_city"
 		Save.request_save()
 	for world_def: Dictionary in GameData.table("worlds"):
-		if bool(world_def.get("hidden", false)):
+		if bool(world_def.get("hidden", false)) or not bool(world_def.get("playable", true)):
 			continue
 		var world_id := str(world_def["id"])
 		var open := bool(world_def["playable"]) and level >= int(world_def.get("level", 1))
-		var label := str(world_def["name"]).capitalize() if open else "%s
-Level %d to open" % [str(world_def["name"]).get_slice(" ", 0), int(world_def.get("level", 1))]
+		var nice_name := str(world_def["name"]).capitalize().replace("Ai ", "AI ")
+		var label := nice_name if open else "%s
+Level %d to open" % [nice_name, int(world_def.get("level", 1))]
 		var chip := UIKit.button(label, DS.MUTED, Vector2(0, 92), 24)
 		chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		chip.disabled = not open

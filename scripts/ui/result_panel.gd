@@ -81,7 +81,7 @@ func present(stats: RunStats, mode_name: String, world_name: String, best_before
 	if stats.leveled_up > 0:
 		sections.append(UIKit.title("LEVEL UP!  LV %d" % int(Save.profile["level"]), DS.FONT_H2, DS.SECONDARY))
 	if missions_ready > 0:
-		sections.append(UIKit.label("%d little goal gifts are ready!" % missions_ready, DS.FONT_SMALL, DS.SUCCESS))
+		sections.append(UIKit.label("%d little goal %s ready!" % [missions_ready, "gift is" if missions_ready == 1 else "gifts are"], DS.FONT_SMALL, DS.SUCCESS))
 	if next_goal != "":
 		sections.append(UIKit.label(next_goal, DS.FONT_TINY + 3, DS.MUTED))
 	if stats.tier > 0 and stats.time < 20.0 and not stats.victory and not (stats.mode_id in ["daily", "portal"]):

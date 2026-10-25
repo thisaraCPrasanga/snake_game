@@ -31,7 +31,7 @@ static func unlocks_between(old_level: int, new_level: int) -> Array[Dictionary]
 	var result: Array[Dictionary] = []
 	for world: Dictionary in GameData.table("worlds"):
 		var level := int(world.get("level", 1))
-		if not bool(world.get("hidden", false)) and level > old_level and level <= new_level:
+		if not bool(world.get("hidden", false)) and bool(world.get("playable", true)) and level > old_level and level <= new_level:
 			result.append({"kind": "NEW WORLD", "name": str(world["name"])})
 	for snake: Dictionary in GameData.table("snakes"):
 		var level := int(snake.get("level", 1))
@@ -40,20 +40,27 @@ static func unlocks_between(old_level: int, new_level: int) -> Array[Dictionary]
 	return result
 
 
+## Coins a run is worth at this moment for `score` (the HUD shows this as "+N" while playing). It is the only place
+## the coin formula lives: compute_rewards() pays exactly what this returns at the end of the run.
+static func coins_for(stats: RunStats, score: int) -> int:
+	if stats.mode_id == "portal":
+		return stats.orbs * int(AdConfig.reward("portal_coins_per_orb", 4))
+	var coins := score / 60 + stats.bonus_coins + stats.orbs / 10
+	if stats.victory:
+		coins += 100
+	return int(round(coins * Difficulty.reward_mult(stats.tier)))
+
+
 ## Fills stats.coins and stats.xp from how the run went.
 static func compute_rewards(stats: RunStats) -> void:
+	stats.coins = coins_for(stats, stats.score)
 	if stats.mode_id == "portal":
-		stats.coins = stats.orbs * int(AdConfig.reward("portal_coins_per_orb", 4))
 		stats.xp = stats.orbs * int(AdConfig.reward("portal_xp_per_orb", 3))
 		return
-	stats.coins = stats.score / 60 + stats.bonus_coins + stats.orbs / 10
 	stats.xp = stats.score / 12 + int(stats.time / 2.0) + stats.kills * 5
 	if stats.victory:
-		stats.coins += 100
 		stats.xp += 150
-	var reward_mult := Difficulty.reward_mult(stats.tier)
-	stats.coins = int(round(stats.coins * reward_mult))
-	stats.xp = int(round(stats.xp * reward_mult))
+	stats.xp = int(round(stats.xp * Difficulty.reward_mult(stats.tier)))
 
 
 ## Commits a finished run to the save file. Call exactly once per run.

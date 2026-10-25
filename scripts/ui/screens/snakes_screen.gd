@@ -5,8 +5,9 @@ extends ScreenBase
 var _index := 0
 var _stage: PanelContainer
 var _preview: SnakePreview
-var _lock_icon: IconRect
+var _lock_icon: Control
 var _name_label: Label
+var _swatch: PanelContainer
 var _state_row: HBoxContainer
 var _desc_label: Label
 var _stats_box: VBoxContainer
@@ -45,17 +46,41 @@ func build() -> void:
 	_preview.offset_left = 92.0  # leave room for the arrows on both sides
 	_preview.offset_right = -92.0
 	preview_holder.add_child(_preview)
-	_lock_icon = IconRect.new(&"lock", DS.TEXT, 84.0)
-	_lock_icon.set_anchors_preset(Control.PRESET_CENTER)
-	_lock_icon.offset_left = -42
-	_lock_icon.offset_right = 42
-	_lock_icon.offset_top = -42
-	_lock_icon.offset_bottom = 42
+	# a round gold badge with a dark lock: readable on any snake colour (a bare white lock vanished on the pale card)
+	var badge := PanelContainer.new()
+	var badge_style := StyleBoxFlat.new()
+	badge_style.bg_color = DS.GOLD
+	badge_style.set_corner_radius_all(36)
+	badge_style.border_color = DS.BORDER_DARK
+	badge_style.set_border_width_all(4)
+	badge.add_theme_stylebox_override("panel", badge_style)
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.set_anchors_preset(Control.PRESET_CENTER)
+	badge.offset_left = -36
+	badge.offset_right = 36
+	badge.offset_top = -36
+	badge.offset_bottom = 36
+	var badge_center := CenterContainer.new()
+	badge_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.add_child(badge_center)
+	badge_center.add_child(IconRect.new(&"lock", DS.INK, 44.0))
+	_lock_icon = badge
 	preview_holder.add_child(_lock_icon)
 	preview_holder.add_child(_make_arrow(-1))
 	preview_holder.add_child(_make_arrow(1))
-	_name_label = UIKit.title("", 58, DS.PRIMARY)
-	stage_box.add_child(_name_label)
+	var name_row := HBoxContainer.new()
+	name_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	name_row.add_theme_constant_override("separation", DS.SPACE_SM)
+	stage_box.add_child(name_row)
+	_swatch = PanelContainer.new()
+	_swatch.custom_minimum_size = Vector2(34, 34)
+	_swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	name_row.add_child(_swatch)
+	# always dark brown on the cream card (about 8:1 contrast); the snake's own colour lives in the swatch
+	_name_label = UIKit.title("", DS.FONT_H1, DS.TEXT_DARK)
+	_name_label.add_theme_constant_override("outline_size", 0)
+	name_row.add_child(_name_label)
 	_state_row = HBoxContainer.new()
 	_state_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	stage_box.add_child(_state_row)
@@ -83,6 +108,7 @@ func build() -> void:
 	_requirements = VBoxContainer.new()
 	_requirements.add_theme_constant_override("separation", DS.SPACE_SM)
 	content.add_child(_requirements)
+	content.move_child(_requirements, _stage.get_index() + 1)  # the cost is the first thing to see under a locked snake
 
 	_dots = PageDots.new()
 	_dots.count = snakes.size()
@@ -195,7 +221,13 @@ func _refresh() -> void:
 	_lock_icon.visible = not unlocked
 	_stage.add_theme_stylebox_override("panel", Skins.box(color, Skins.Kind.GLASS_SELECTED if equipped else Skins.Kind.GLASS, DS.RADIUS_LG))
 	_name_label.text = str(snake["name"])
-	_name_label.add_theme_color_override("font_color", color if unlocked else DS.MUTED)
+	var swatch_style := StyleBoxFlat.new()
+	swatch_style.bg_color = color
+	swatch_style.set_corner_radius_all(17)
+	swatch_style.border_color = DS.INK
+	swatch_style.set_border_width_all(3)
+	_swatch.add_theme_stylebox_override("panel", swatch_style)
+	_swatch.modulate.a = 1.0 if unlocked else 0.75
 	_desc_label.text = str(snake["desc"])
 	_dots.current = _index
 	_dots.color = color
@@ -207,7 +239,7 @@ func _refresh() -> void:
 	elif unlocked:
 		_state_row.add_child(Chip.new("Ready to choose", DS.PRIMARY, &"check"))
 	else:
-		_state_row.add_child(Chip.new("Not unlocked yet", DS.GOLD, &"lock"))
+		_state_row.add_child(Chip.new("LOCKED", DS.GOLD, &"lock"))
 
 	for child in _stats_box.get_children():
 		child.queue_free()
@@ -223,13 +255,28 @@ func _refresh() -> void:
 	if equipped:
 		_action.text = "Your chosen snake"
 		_action.disabled = true
+		_style_action(DS.GREEN)
 	elif unlocked:
 		_action.text = "Choose this friend"
 		_action.disabled = false
+		_style_action(DS.GREEN)
 	else:
 		var level_ok := int(Save.profile["level"]) >= int(snake["level"])
 		_action.text = "Unlock: %s coins" % Config.format_number(int(snake["cost"])) if level_ok else "Reach level %d to unlock" % int(snake["level"])
 		_action.disabled = not level_ok or int(Save.profile["coins"]) < int(snake["cost"])
+		# a locked button that can not be pressed yet must still read clearly: warm orange, white text, no grey
+		_style_action(DS.SUCCESS if not _action.disabled else Color("#c2561a"))
+
+
+## Colours the big button for every state, including "disabled" (the default disabled look is grey text on a grey button).
+func _style_action(color: Color) -> void:
+	_action.add_theme_stylebox_override("normal", Skins.box(color, Skins.Kind.BUTTON, DS.RADIUS_MD))
+	_action.add_theme_stylebox_override("disabled", Skins.box(color, Skins.Kind.BUTTON, DS.RADIUS_MD))
+	var text_color := DS.TEXT_DARK if UIKit.uses_dark_text(color) else DS.TEXT
+	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_disabled_color"]:
+		_action.add_theme_color_override(state, text_color)
+	_action.add_theme_color_override("font_outline_color", color.darkened(0.6))
+	_action.add_theme_constant_override("outline_size", 0 if text_color == DS.TEXT_DARK else 7)
 
 
 func _refresh_requirements(snake: Dictionary, unlocked: bool) -> void:
@@ -246,7 +293,7 @@ func _refresh_requirements(snake: Dictionary, unlocked: bool) -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", DS.SPACE_SM)
 	panel.add_child(box)
-	box.add_child(UIKit.title("TO UNLOCK", DS.FONT_SMALL, DS.DANGER, HORIZONTAL_ALIGNMENT_LEFT))
+	box.add_child(UIKit.title("TO UNLOCK THIS SNAKE", DS.FONT_SMALL + 2, DS.TEXT_DARK, HORIZONTAL_ALIGNMENT_LEFT))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", DS.SPACE_SM)
 	box.add_child(row)

@@ -5,6 +5,8 @@ extends Node
 
 signal direction_requested(dir: Vector2i)
 signal ability_requested(slot: int)
+## A tap on a tile of the skill bar (the skill's id).
+signal skill_requested(id: StringName)
 signal special_requested
 signal pause_requested
 
@@ -60,13 +62,22 @@ func _handle_key(event: InputEventKey) -> void:
 
 func _handle_touch(event: InputEventScreenTouch) -> void:
 	if not event.pressed:
+		_finish_bar_touch(event)
 		_touches.erase(event.index)
 		return
 	var hit := controls.hit_test(event.position) if controls != null else {}
 	match hit.get("type", ""):
-		"slot":
-			ability_requested.emit(int(hit["index"]))
-			_touches[event.index] = {"mode": "button"}
+		"bar":
+			# A touch that starts on the skill bar is a tap or a scroll, never a steering swipe. When every tile is
+			# visible a tap acts at once; when the bar scrolls, the tap waits for the finger to lift (so a scroll does
+			# not use a skill by accident).
+			var id: StringName = hit["id"]
+			if id != &"" and controls.bar.fits():
+				skill_requested.emit(id)
+				controls.bar.press(id)
+				_touches[event.index] = {"mode": "button"}
+			else:
+				_touches[event.index] = {"mode": "bar", "start": event.position, "last": event.position, "moved": false, "id": id}
 		"special":
 			special_requested.emit()
 			_touches[event.index] = {"mode": "button"}
@@ -85,6 +96,13 @@ func _handle_touch(event: InputEventScreenTouch) -> void:
 func _handle_drag(event: InputEventScreenDrag) -> void:
 	var touch: Dictionary = _touches.get(event.index, {})
 	match touch.get("mode", ""):
+		"bar":
+			var from: Vector2 = touch["last"]
+			if not touch["moved"] and absf(event.position.x - float(touch["start"].x)) > SkillBar.TAP_SLOP:
+				touch["moved"] = true
+			if touch["moved"] and controls != null:
+				controls.bar.scroll_by(from.x - event.position.x)
+			touch["last"] = event.position
 		"swipe":
 			if controls != null:
 				controls.add_trail_point(event.position)
@@ -102,6 +120,18 @@ func _handle_drag(event: InputEventScreenDrag) -> void:
 				if dir != Vector2i.ZERO and dir != touch["dir"]:
 					touch["dir"] = dir
 					_emit_pad_direction(dir)
+
+
+## The finger left the screen: a bar touch that never turned into a scroll was a tap on a tile.
+func _finish_bar_touch(event: InputEventScreenTouch) -> void:
+	var touch: Dictionary = _touches.get(event.index, {})
+	if touch.get("mode", "") != "bar" or touch["moved"] or controls == null:
+		return
+	var id: StringName = touch["id"]
+	var last: Vector2 = touch["last"]  # where the finger was last seen (a lift-off event may carry no position)
+	if id != &"" and controls.bar.contains(last) and controls.bar.skill_at(controls.bar.index_at(last)) == id:
+		skill_requested.emit(id)
+		controls.bar.press(id)
 
 
 func _emit_pad_direction(dir: Vector2i) -> void:

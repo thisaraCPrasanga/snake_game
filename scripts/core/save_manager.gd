@@ -40,6 +40,7 @@ static func defaults() -> Dictionary:
 		"ads": {"date": "", "daily": {}},
 		"dna": {"fragments": 0, "qualifying_runs": 0, "unlocked": false},
 		"portal": {"runs_since": 99},
+		"tips": {"boss": false},
 		"analytics": {},
 		"missions": {"progress": {}, "claimed": {}, "daily_date": "", "daily_ids": []},
 	}
@@ -155,19 +156,35 @@ func load_game() -> void:
 		push_warning("Save: all save files unreadable, starting fresh (corrupt copy kept).")
 
 
-func save_game() -> void:
+## Writes the save atomically. Returns true only when the new file is in place; callers that hand out something
+## the player must not lose (the daily reward) check it.
+func save_game() -> bool:
 	_dirty = false
 	PerfStats.event("save")
 	var file := FileAccess.open(TEMP_PATH, FileAccess.WRITE)
 	if file == null:
 		push_warning("Save: cannot write %s" % TEMP_PATH)
-		return
-	file.store_string(JSON.stringify(data, "\t"))
+		_retry_later()
+		return false
+	var written := file.store_string(JSON.stringify(data, "\t"))
 	file.close()
+	if not written:
+		push_warning("Save: incomplete write to %s" % TEMP_PATH)
+		_retry_later()
+		return false
 	if FileAccess.file_exists(SAVE_PATH):
 		DirAccess.copy_absolute(SAVE_PATH, BACKUP_PATH)
 		DirAccess.remove_absolute(SAVE_PATH)
-	DirAccess.rename_absolute(TEMP_PATH, SAVE_PATH)
+	var renamed := DirAccess.rename_absolute(TEMP_PATH, SAVE_PATH) == OK
+	if not renamed:
+		_retry_later()
+	return renamed
+
+
+## A failed write is tried again in a few seconds instead of being forgotten.
+func _retry_later() -> void:
+	_dirty = true
+	_save_delay = 5.0
 
 
 func reset_all() -> void:
@@ -234,6 +251,9 @@ func _sanitize(d: Dictionary) -> void:
 	for pair: Array in [["snake", "snakes"], ["skin", "skins"], ["trail", "trails"], ["theme", "themes"]]:
 		if not (str(d["equipped"][pair[0]]) in d["unlocked"][pair[1]]):
 			d["equipped"][pair[0]] = d["unlocked"][pair[1]][0]
+	# A saved world that was switched off (or no longer exists) falls back to a safe one.
+	if not bool(GameData.by_id("worlds", d["selected_world"]).get("playable", false)):
+		d["selected_world"] = "neon_city"
 	d["profile"]["level"] = maxi(1, int(d["profile"]["level"]))
 	d["profile"]["coins"] = maxi(0, int(d["profile"]["coins"]))
 	d["profile"]["xp"] = maxi(0, int(d["profile"]["xp"]))

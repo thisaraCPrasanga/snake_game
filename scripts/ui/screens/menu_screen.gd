@@ -4,8 +4,35 @@ extends ScreenBase
 ## button, the daily reward card and six colourful tiles.
 
 
+## The calendar day the card was built for, and whether the daily gift was claimed from this screen.
+var _built_day := ""
+var _day_check := 30.0
+var _gift_claimed := false
+
+
 func _init() -> void:
 	reserve_banner_space = true
+	_built_day = StreakManager.today_string()
+
+
+## A new day (the phone was asleep over midnight) makes the gift available again: rebuild the card instead of
+## showing yesterday's state.
+func _process(delta: float) -> void:
+	_day_check -= delta
+	if _day_check <= 0.0:
+		_day_check = 30.0
+		_check_new_day()
+
+
+func _notification(what: int) -> void:  # (the base class handler still runs too: Godot calls every level)
+	if what == NOTIFICATION_APPLICATION_RESUMED or what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_check_new_day()
+
+
+func _check_new_day() -> void:
+	if StreakManager.today_string() != _built_day and get_tree().get_nodes_in_group("daily_reward_panel").is_empty():
+		_built_day = StreakManager.today_string()
+		navigate.emit(&"menu", {})
 
 
 func build() -> void:
@@ -14,7 +41,7 @@ func build() -> void:
 	if mode.is_empty():
 		mode = GameData.by_id("modes", "survival")
 	var world_def := GameData.by_id("worlds", Save.data["selected_world"])
-	if world_def.is_empty() or int(Save.profile["level"]) < int(world_def.get("level", 1)):
+	if not GameData.world_is_open(Save.data["selected_world"], int(Save.profile["level"])):
 		world_def = GameData.by_id("worlds", "neon_city")
 
 	_header.add_child(_build_profile())
@@ -111,7 +138,12 @@ func _build_daily_banner() -> Control:
 	var info := StreakManager.status()
 	var is_ready := bool(info["claimable"])
 	var card := UIKit.card(DS.GOLD, Vector2(0, DS.TOUCH_MIN))
-	card.pressed.connect(func() -> void: DailyRewardPanel.open(self))
+	card.pressed.connect(func() -> void:
+		var panel := DailyRewardPanel.open(self, func(_coins: int) -> void: _gift_claimed = true)
+		# the card, the coin total and the FREE tag were drawn before the claim: rebuild the menu once the panel is gone
+		panel.closed.connect(func() -> void:
+			if _gift_claimed:
+				navigate.emit(&"menu", {})))
 	var row := HBoxContainer.new()
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	row.offset_left = 18
@@ -127,7 +159,7 @@ func _build_daily_banner() -> Control:
 	texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(texts)
 	var streak := int(info["current"])
-	var title := "Your daily gift!" if is_ready else ("%d days of playing" % streak if streak > 0 else "Daily gift")
+	var title := "Your daily gift!" if is_ready else ("%d day%s of playing" % [streak, "" if streak == 1 else "s"] if streak > 0 else "Daily gift")
 	var sub := "Tap to get %d coins" % int(info["amount"]) if is_ready else "Come back tomorrow for +%d coins" % StreakManager.REWARDS[streak % StreakManager.REWARDS.size()]
 	var title_row := HBoxContainer.new()
 	title_row.add_theme_constant_override("separation", 8)

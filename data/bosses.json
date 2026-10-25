@@ -1,8 +1,13 @@
 [
   {
     "id": "giant", "name": "THE GIANT", "color": "#ff7ad9",
-    "hp": 10, "length": 11, "period": [0.36, 0.28, 0.2], "phases": [0.66, 0.33],
+    "hp": 8, "hp_growth": 0.3, "hp_by_tier": [0.75, 1.0, 1.0],
+    "length": 11, "period": [0.40, 0.32, 0.24], "phases": [0.66, 0.33],
+    "chase": [0.35, 0.47, 0.59],
     "score": 2500, "coins": 120, "xp": 150,
-    "mine_interval": [7.0, 5.0, 3.5], "minion_interval": [0.0, 13.0, 9.0], "laser_interval": [0.0, 0.0, 7.0]
+    "mine_interval": [8.0, 6.5, 5.0], "mine_count": 2, "mine_warn": 1.6,
+    "minion_interval": [0.0, 16.0, 12.0], "minion_max": 3,
+    "laser_interval": [0.0, 0.0, 9.0], "laser_warn": 1.9,
+    "charge_first": 1.5, "charge_every": 1.5
   }
 ]

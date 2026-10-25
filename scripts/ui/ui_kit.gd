@@ -77,6 +77,13 @@ static func button(text: String, color: Color = DS.PRIMARY, min_size: Vector2 = 
 	return b
 
 
+## A disabled button keeps its own colour and a readable text colour (Godot's default is grey text on a grey button, which
+## is hard to read). Use it for buttons that say what is already true, such as "Using this".
+static func keep_colour_when_disabled(b: Button, color: Color) -> void:
+	b.add_theme_stylebox_override("disabled", Skins.box(color, Skins.Kind.BUTTON, DS.RADIUS_MD))
+	b.add_theme_color_override("font_disabled_color", DS.TEXT_DARK if uses_dark_text(color) else DS.TEXT)
+
+
 ## The dominant call to action: taller, larger text, with a slow glow pulse.
 static func primary_button(text: String, color: Color = DS.SUCCESS, icon: StringName = &"play") -> Button:
 	var b := button(text, color, Vector2(0, DS.BUTTON_PRIMARY), 44, icon)

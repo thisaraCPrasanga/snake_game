@@ -154,5 +154,5 @@ func _draw_spawn(canvas: CanvasItem, time: float) -> void:
 
 
 func _draw_body(canvas: CanvasItem, tint: Color, time: float) -> void:
-	Gfx.snake_figure(canvas, Gfx.body_points(body, step_t()), tint, 20.0, Vector2(body.last_move), time)
+	Gfx.snake_figure(canvas, Gfx.body_points(body, step_t()), tint, 20.0, Vector2(body.last_move), time, true, true)
 

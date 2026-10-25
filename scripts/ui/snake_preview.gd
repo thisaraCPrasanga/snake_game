@@ -94,7 +94,7 @@ func _draw() -> void:
 		var y := size.y * 0.5 + wave * size.y * ((0.2 + 0.16 * _wiggle) if kind != Kind.THEME else 0.12)
 		points.append(Vector2(x, y))
 		var c := body_b.lerp(body_a, t)
-		c.a = alpha * (0.35 if locked else 1.0)
+		c.a = alpha * (0.6 if locked else 1.0)
 		colors.append(c)
 		glows.append(Color(glow, 0.09 * alpha))
 	if kind == Kind.TRAIL:
@@ -122,7 +122,7 @@ func _draw() -> void:
 	var head := points[count - 1]
 	var forward := (head - points[count - 2]).normalized()
 	var side := forward.orthogonal()
-	draw_circle(head, width * 0.62, Color(head_color, alpha * (0.35 if locked else 1.0)))
+	draw_circle(head, width * 0.62, Color(head_color, alpha * (0.6 if locked else 1.0)))
 	draw_circle(head + forward * 4.0 + side * 5.0, 3.0, Color(0.02, 0.03, 0.1))
 	draw_circle(head + forward * 4.0 - side * 5.0, 3.0, Color(0.02, 0.03, 0.1))
 

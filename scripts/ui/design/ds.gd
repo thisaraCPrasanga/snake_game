@@ -43,6 +43,8 @@ const BUTTON_SMALL := 96.0
 ## screen (see update_touch_min), so a thumb always gets about 48 dp.
 static var TOUCH_MIN := 96.0
 const TOUCH_MIN_BASE := 96.0
+## Canvas units per dp on this screen (set together with TOUCH_MIN). Used to keep compacted controls at 44 dp or more.
+static var units_per_dp_now := 2.0
 const TOUCH_MIN_MAX := 128.0
 
 
@@ -54,6 +56,7 @@ static func update_touch_min(canvas: CanvasItem) -> void:
 	var density := maxf(0.75, float(DisplayServer.screen_get_dpi()) / 160.0)
 	var canvas_width := canvas.get_viewport().get_visible_rect().size.x
 	var units_per_dp := canvas_width / (window.x / density)
+	units_per_dp_now = units_per_dp
 	TOUCH_MIN = clampf(48.0 * units_per_dp, TOUCH_MIN_BASE, TOUCH_MIN_MAX)
 
 

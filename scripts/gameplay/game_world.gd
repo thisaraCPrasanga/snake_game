@@ -249,6 +249,11 @@ func use_ability(slot: int) -> bool:
 	return alive and not down and abilities.use_slot(slot)
 
 
+## Uses one of the skill `id` from the inventory (a tap on its tile).
+func use_skill(id: StringName) -> bool:
+	return alive and not down and abilities.use(id)
+
+
 func use_special() -> bool:
 	return alive and not down and abilities.use_special()
 
@@ -519,8 +524,9 @@ func _collect_powerup(id: StringName, cell: Vector2i) -> void:
 		popup_requested.emit(Vector2(cell), String(GameData.by_id("powerups", id).get("name", "")), GameData.color_of(GameData.by_id("powerups", id), "color"))
 		sfx_requested.emit(&"powerup")
 	else:
+		# this skill's stack is full (9): say so, and turn the pick-up into energy instead of losing it quietly
 		add_energy(35.0)
-		popup_requested.emit(Vector2(cell), "ABSORBED", Config.DIM)
+		popup_requested.emit(Vector2(cell), "%s x%d MAX" % [String(GameData.by_id("powerups", id).get("name", "")), Config.SKILL_STACK_MAX], Config.YELLOW)
 		sfx_requested.emit(&"pickup")
 	burst_requested.emit(Vector2(cell), Config.YELLOW, 14, 170.0)
 
@@ -537,8 +543,9 @@ func add_energy(amount: float) -> void:
 	if energy < Config.ENERGY_MAX:
 		return
 	energy -= Config.ENERGY_MAX
-	if bool(mode["powerups"]) and abilities.has_free_slot():
-		var id := PowerUpRegistry.random_id(rng)
+	var gift := PowerUpRegistry.random_id(rng) if bool(mode["powerups"]) else &""
+	if gift != &"" and abilities.can_hold(gift):
+		var id := gift
 		abilities.grant(id)
 		powerup_collected.emit(id)
 		popup_requested.emit(Vector2(player.head), "ENERGY: " + String(GameData.by_id("powerups", id).get("name", "")), Config.YELLOW)

@@ -51,5 +51,5 @@ func _nearest_orb_cell(world: GameWorld) -> Vector2i:
 
 func _draw_body(canvas: CanvasItem, tint: Color, time: float) -> void:
 	var points := Gfx.body_points(body, step_t())
-	Gfx.snake_figure(canvas, points, Color(tint, 0.9), 22.0, Vector2(body.last_move), time)
+	Gfx.snake_figure(canvas, points, Color(tint, 0.9), 22.0, Vector2(body.last_move), time, true, true)
 

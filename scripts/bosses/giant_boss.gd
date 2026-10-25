@@ -2,8 +2,6 @@ class_name GiantBoss
 extends Boss
 ## THE GIANT: drops mines, summons hunters in phase 2 and fires lasers in phase 3.
 
-const MAX_MINIONS := 4
-
 var _mine_timer := 3.0
 var _minion_timer := 6.0
 var _laser_timer := 5.0
@@ -43,19 +41,23 @@ func run_attacks(world: GameWorld, dt: float) -> void:
 
 
 func _interval(key: String) -> float:
-	var list: Array = def[key]
-	var value := float(list[mini(phase, list.size() - 1)])
+	var value := tune_phase(key, [0.0], phase)
 	return value * (1.0 - 0.07 * (boss_level - 1)) if value > 0.0 else 0.0
 
 
 func _drop_mines(world: GameWorld) -> void:
-	var count := 3 + phase + boss_level
+	var count := int(tune("mine_count", 3)) + phase + boss_level
+	var warn := float(tune("mine_warn", 1.2))
+	var dropped := 0
 	for i in count:
 		var angle := world.rng.randf() * TAU
 		var distance := world.rng.randf_range(3.0, 7.0)
 		var cell := head + Vector2i((Vector2.from_angle(angle) * distance).round())
 		if Config.in_bounds(cell) and world.cell_is_free(cell) and Config.manhattan(cell, world.player.head) > 2:
-			world.add_hazard(cell, Hazard.Kind.MINE, 1.2, 7.0)
+			if world.add_hazard(cell, Hazard.Kind.MINE, warn, 7.0) != null:
+				dropped += 1
+	if dropped > 0:
+		world.popup_requested.emit(Vector2(head) + Vector2.ONE, "MINES!", Config.ORANGE)
 
 
 func _summon_hunters(world: GameWorld) -> void:
@@ -63,8 +65,11 @@ func _summon_hunters(world: GameWorld) -> void:
 	for enemy in world.enemies:
 		if enemy is Hunter:
 			hunters += 1
-	for i in mini(2, MAX_MINIONS - hunters):
+	var room := mini(2, int(tune("minion_max", 4)) - hunters)
+	for i in room:
 		world.enemy_mgr.spawn(&"hunter", world.random_free_cell(6))
+	if room > 0:
+		world.popup_requested.emit(Vector2(head) + Vector2.ONE, "HUNTERS!", Config.RED)
 
 
 func _fire_laser(world: GameWorld) -> void:
@@ -77,5 +82,6 @@ func _fire_laser(world: GameWorld) -> void:
 	for i in count:
 		var cell := Vector2i(i, line) if horizontal else Vector2i(line, i)
 		if not covers(cell):
-			world.add_hazard(cell, Hazard.Kind.LASER, 1.5, 0.55)
+			world.add_hazard(cell, Hazard.Kind.LASER, float(tune("laser_warn", 1.5)), 0.55)
+	world.popup_requested.emit(Vector2(player_head), "LASER!", Config.RED)
 	world.sfx_requested.emit(&"shift_warning")

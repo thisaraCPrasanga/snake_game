@@ -44,7 +44,7 @@ func spawn_boss() -> void:
 	boss.init_boss(cell, GameData.by_id("bosses", "giant"), world, spawned + 1)
 	spawned += 1
 	world.begin_boss_fight(boss)
-	_charge_timer = 2.5
+	_charge_timer = float(boss.tune("charge_first", 2.5))
 
 
 func on_defeated() -> void:
@@ -69,7 +69,7 @@ func _update_charge_orbs(dt: float) -> void:
 	if present < wanted and world.charges < Config.MAX_CHARGES:
 		_charge_timer -= dt
 		if _charge_timer <= 0.0:
-			_charge_timer = 2.0
+			_charge_timer = float(boss.tune("charge_every", 2.0))
 			world.spawn_orb(&"charge")
 
 

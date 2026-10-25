@@ -17,8 +17,9 @@ func build() -> void:
 	_add_step("2. Eat glowing dots", "Each dot makes you longer and earns points.", &"orb", DS.GOLD)
 	_add_step("3. Stay safe", "Don't bump into walls, your tail, or enemy heads.", &"heart", DS.ACCENT)
 	_add_step("4. Try an adventure", "In Survival, the arena changes! A warning tells you what comes next.", &"modes", DS.PRIMARY)
-	var power_help := "Eat dots to fill the Power bar. Then tap a power button." if OS.has_feature("mobile") else "Fill the Power bar to get a power. Press Space or E to use it."
+	var power_help := "Powers you collect line up under the arena. Tap one to use it. Two of a kind stack: x2!" if OS.has_feature("mobile") else "Powers you collect line up under the arena. Click one, or press Space / E, to use it."
 	_add_step("5. Use a power", power_help, &"bolt", DS.GOLD)
+	_add_step("6. Beat the big snake", "Eat a gold dot, then bump the big snake with your head. Empty its health bar to win!", &"kills", DS.ACCENT)
 	var note := UIKit.label("Start with Classic + Easy. Take your time!", DS.FONT_BODY, DS.TEXT)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(note)

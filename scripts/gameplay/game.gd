@@ -30,6 +30,7 @@ var _over_panel: ResultPanel
 var _override_card: PanelContainer
 var _override_shift: Shift
 var _revive_panel: RevivePanel
+var _boss_guide: BossGuidePanel
 
 var _shake := 0.0
 var _punch := 0.0
@@ -64,7 +65,7 @@ func start(mode_id: String) -> void:
 	if str(mode["id"]) == "portal":
 		world_id = "portal_dimension"
 	var world_def := GameData.by_id("worlds", world_id)
-	if world_def.is_empty() or int(Save.profile["level"]) < int(world_def.get("level", 1)):
+	if not GameData.world_is_open(world_id, int(Save.profile["level"])):
 		world_id = "neon_city"
 		world_def = GameData.by_id("worlds", world_id)
 	var theme_id := Save.equipped("theme")
@@ -148,6 +149,7 @@ func _build_scene() -> void:
 	add_child(_input)
 	_input.direction_requested.connect(_on_direction)
 	_input.ability_requested.connect(_on_ability)
+	_input.skill_requested.connect(_on_skill)
 	_input.special_requested.connect(_on_special)
 	_input.pause_requested.connect(_on_pause_key)
 
@@ -177,6 +179,9 @@ func _build_scene() -> void:
 	_pause_menu.resume_pressed.connect(_resume)
 	_pause_menu.restart_pressed.connect(func() -> void: exit_requested.emit(&"retry"))
 	_pause_menu.menu_pressed.connect(func() -> void: exit_requested.emit(&"menu"))
+	_pause_menu.guide_pressed.connect(func() -> void:
+		if world != null and world.boss != null:
+			_open_boss_guide(world.boss, false))
 	add_child(_pause_menu)
 
 
@@ -207,7 +212,16 @@ func _layout() -> void:
 	if _touch != null:
 		# the controls hug the arena: arena + gap + controls are centred together in the free space
 		var free := _touch.bottom_limit() - top
+		TouchControls.compaction = 1.0
 		var block := _touch.block_height()
+		var fits_at_min := arena_height * MIN_ARENA_SCALE + ARENA_CONTROLS_GAP + block <= free
+		if not fits_at_min:
+			# Too short even with the smallest arena: shrink the controls a little (never below 44 dp) instead of letting
+			# them cover the board. The part that does not scale (chips row, gaps) is kept as it is.
+			var fixed := TouchControls.CHIPS_ROW + TouchControls.BAR_GAP + 2.0 * SkillBar.PAD
+			var room := free - ARENA_CONTROLS_GAP - arena_height * MIN_ARENA_SCALE - fixed
+			TouchControls.compaction = clampf(room / maxf(1.0, block - fixed), TouchControls.lowest_compaction(), 1.0)
+			block = _touch.block_height()
 		scale_now = clampf((free - ARENA_CONTROLS_GAP - block) / arena_height, MIN_ARENA_SCALE, 1.0)
 		scale_now = minf(scale_now, (size.x - 2.0 * SafeArea.insets(self).x - 24.0) / Config.ARENA_SIZE.x)
 		var total := arena_height * scale_now + ARENA_CONTROLS_GAP + block
@@ -237,6 +251,7 @@ func _connect_world() -> void:
 		_punch = 0.035
 		_show_banner("PHASE %d" % (boss.phase + 1), boss.display_name + " IS ENRAGED", boss.color, 1.8, false, &"kills"))
 	world.boss_defeated.connect(_on_boss_defeated)
+	world.boss_hit.connect(func(_boss: Boss) -> void: _hud.pulse_pill())
 	world.victory.connect(_on_victory)
 	world.timed_out.connect(_on_timed_out)
 	world.shifts.override_offered.connect(_on_override_offered)
@@ -282,7 +297,28 @@ func _on_shift_started(shift: Shift) -> void:
 
 func _on_boss_started(boss: Boss) -> void:
 	Audio.play_music(&"boss")
-	_show_banner(boss.display_name, "Eat gold dots, then bump the big snake!", boss.color, 3.0, false, &"kills")
+	if not bool(Save.data.get("tips", {}).get("boss", false)):
+		_open_boss_guide(boss, true)  # the very first boss: explain it before anything attacks
+		return
+	_show_banner(boss.display_name, "Eat a gold dot, then bump the big snake!", boss.color, 3.0, false, &"kills")
+
+
+## The "how to beat the big snake" card. `first_time` pauses the run until it is closed and remembers that it was seen;
+## from the pause menu the run is already paused, so closing it just returns to the pause menu.
+func _open_boss_guide(boss: Boss, first_time: bool) -> void:
+	if is_instance_valid(_boss_guide):
+		return
+	if first_time:
+		_set_paused(true, false)
+	_boss_guide = BossGuidePanel.open(self, boss.color, boss.max_hp)
+	_boss_guide.dismissed.connect(func() -> void:
+		_boss_guide = null
+		if not first_time:
+			return
+		Save.data["tips"]["boss"] = true
+		Save.request_save()
+		if state == State.PAUSED:
+			_resume())
 
 
 func _on_boss_defeated(boss: Boss) -> void:
@@ -365,11 +401,19 @@ func _on_direction(dir: Vector2i) -> void:
 			UIKit.vibrate(10)
 
 
+## Keyboard shortcut: Space / E use the first / second skill tile.
 func _on_ability(slot: int) -> void:
 	if state != State.PLAYING:
 		return
-	_touch.press_feedback("slot%d" % slot)
 	if not world.use_ability(slot):
+		Audio.play(&"back", 0.7)
+
+
+## A tap on a skill tile.
+func _on_skill(id: StringName) -> void:
+	if state != State.PLAYING:
+		return
+	if not world.use_skill(id):
 		Audio.play(&"back", 0.7)
 
 
@@ -389,13 +433,16 @@ func _on_pause_key() -> void:
 
 
 func toggle_pause() -> void:
+	if is_instance_valid(_boss_guide):
+		_boss_guide.dismiss()
+		return
 	if state == State.PLAYING or state == State.READY:
 		_set_paused(true)
 	elif state == State.PAUSED:
 		_resume()
 
 
-func _set_paused(paused: bool) -> void:
+func _set_paused(paused: bool, open_menu: bool = true) -> void:
 	if paused:
 		_countdown_token += 1  # cancels a countdown that is still running (resume starts a fresh one)
 		_countdown.visible = false
@@ -403,8 +450,9 @@ func _set_paused(paused: bool) -> void:
 		_input.enabled = false
 		_input.reset()
 		_arena.set_process(false)
-		_pause_menu.open(world)
-		Audio.play(&"click")
+		if open_menu:
+			_pause_menu.open(world)
+			Audio.play(&"click")
 	else:
 		_pause_menu.visible = false
 		_arena.set_process(true)
@@ -421,7 +469,9 @@ func _notification(what: int) -> void:
 			if state == State.PLAYING or state == State.READY:
 				_set_paused(true)
 		NOTIFICATION_WM_GO_BACK_REQUEST:
-			if state == State.PLAYING or state == State.READY:
+			if is_instance_valid(_boss_guide):
+				_boss_guide.dismiss()
+			elif state == State.PLAYING or state == State.READY:
 				_set_paused(true)
 			elif state == State.PAUSED:
 				_resume()
@@ -656,6 +706,7 @@ func _on_revive_coins() -> void:
 	if state != State.REVIVE:
 		return  # a second tap, or a tap after the run already ended
 	if Save.spend_coins(world.revive_cost()):
+		_hud.refresh_coins(world)  # the paid coins leave the counter right away
 		_apply_revive()
 	else:
 		Audio.play(&"back", 0.7)

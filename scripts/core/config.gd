@@ -18,7 +18,9 @@ const START_LENGTH := 4
 ## Continues offered after a crash: coin price of each one, in order (ads are free).
 const REVIVE_COSTS: Array[int] = [50, 100, 200]
 const START_CELL := Vector2i(10, 13)
-const SLOT_COUNT := 2
+## The most of one skill the player can hold. A pick-up beyond this is absorbed as energy and says "MAX" on screen (it
+## is never lost silently). There is NO limit on how many different skills are held.
+const SKILL_STACK_MAX := 9
 const ENERGY_MAX := 100.0
 const COMBO_WINDOW := 3.4
 const COMBO_TIERS := [[0, 1.0], [3, 1.5], [6, 1.75], [10, 2.0], [20, 3.0]]

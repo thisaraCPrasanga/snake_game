@@ -281,52 +281,68 @@ func _draw_shift_warning(_size: Vector2) -> void:
 
 
 func _draw_hazards() -> void:
+	if world.hazards.is_empty():
+		return
+	# Lasers get one dark underlay first, so neighbouring cells join into one clean beam without seams.
+	var beam := {}
 	for hazard in world.hazards:
-		var color := hazard.color()
+		if hazard.kind == Hazard.Kind.LASER and hazard.warn <= 0.0:
+			beam[hazard.cell] = true
+			draw_rect(Gfx.cell_rect(Vector2(hazard.cell), -2.5), Gfx.DANGER_OUTLINE)
+	for hazard in world.hazards:
 		var pulse := 0.5 + 0.5 * sin(time * 10.0 + hazard.cell.x)
 		var center := Config.cell_center(Vector2(hazard.cell))
 		var fade := minf(1.0, hazard.life / 1.0) if hazard.warn <= 0.0 else 1.0
+		# a hazard that is about to disappear blinks, so the player knows the way is opening
+		if hazard.warn <= 0.0 and hazard.kind != Hazard.Kind.LASER and hazard.life < 2.0 and int(time * 8.0) % 2 == 0:
+			fade *= 0.55
 		match hazard.kind:
 			Hazard.Kind.BARRIER:
-				var rect := Gfx.cell_rect(Vector2(hazard.cell), 2.0)
+				var rect := Gfx.cell_rect(Vector2(hazard.cell), 1.0)
 				if hazard.warn > 0.0:
-					draw_rect(rect, Color(color, 0.12 + 0.3 * pulse), false, 2.0)
+					Gfx.warning_cell(self, rect, pulse)
 				else:
-					Gfx.glow_rect(self, rect, Color(color, 0.85 * fade), 0.3)
-					draw_line(rect.position, rect.end, Color(0.05, 0.0, 0.1, 0.8), 3.0)
-					draw_line(Vector2(rect.end.x, rect.position.y), Vector2(rect.position.x, rect.end.y), Color(0.05, 0.0, 0.1, 0.8), 3.0)
+					Gfx.striped_block(self, rect, fade)
 			Hazard.Kind.TOXIN:
 				if hazard.warn > 0.0:
-					Gfx.ring(self, center, 8.0 + pulse * 4.0, Color(color, 0.5), 2.0)
+					Gfx.warning_cell(self, Gfx.cell_rect(Vector2(hazard.cell), 1.0), pulse)
 				else:
-					Gfx.glow_circle(self, center, 10.0 + pulse * 2.0, Color(color, 0.55 * fade), 0.2)
+					Gfx.toxin_splat(self, center, time, fade)
 			Hazard.Kind.MINE:
 				if hazard.warn > 0.0:
-					Gfx.ring(self, center, 6.0 + hazard.warn * 14.0, Color(color, 0.4 + 0.4 * pulse), 3.0)
+					Gfx.ring(self, center, 6.0 + hazard.warn * 14.0, Color(Gfx.DANGER_RED, 0.4 + 0.4 * pulse), 3.0)
+					Gfx.mine(self, center, 11.5, time, 0.45 + 0.25 * pulse)
+					Gfx.warning_triangle(self, center + Vector2(0, -24.0), 7.0, 0.7 + 0.3 * pulse)
 				else:
-					Gfx.star(self, center, 14.0, 8.0, 8, time * 2.0, Color(color, fade))
-					draw_circle(center, 5.0, Color(1, 0.9, 0.5, fade))
+					Gfx.mine(self, center, 12.0, time, fade)
 			Hazard.Kind.LASER:
 				var rect := Gfx.cell_rect(Vector2(hazard.cell), 0.0)
 				if hazard.warn > 0.0:
-					draw_rect(rect.grow(-11.0), Color(color, 0.25 + 0.4 * pulse))
+					# a thin red guide line plus a "!" every few cells: the whole line lights up a moment later
+					Gfx.warning_cell(self, rect, pulse, (hazard.cell.x + hazard.cell.y) % 4 == 0)
 				else:
-					Gfx.glow_rect(self, rect, Color(1.0, 0.7, 0.75), 0.5)
+					draw_rect(rect, Gfx.DANGER_RED)
+					# a white-hot core along the beam (across the cell when the neighbours are left and right, down when above/below)
+					var across := beam.has(hazard.cell + Vector2i.LEFT) or beam.has(hazard.cell + Vector2i.RIGHT)
+					var core := Rect2(rect.position + Vector2(0, 10.0), Vector2(rect.size.x, rect.size.y - 20.0)) if across else Rect2(rect.position + Vector2(10.0, 0), Vector2(rect.size.x - 20.0, rect.size.y))
+					if not across and not (beam.has(hazard.cell + Vector2i.UP) or beam.has(hazard.cell + Vector2i.DOWN)):
+						core = rect.grow(-10.0)
+					draw_rect(core.grow(2.5), Color(1.0, 0.75, 0.6))
+					draw_rect(core, Color.WHITE)
 			Hazard.Kind.DOOR:
 				var door_rect := Gfx.cell_rect(Vector2(hazard.cell), 2.0)
 				if hazard.warn > 0.0:
-					draw_rect(door_rect, Color(color, 0.12 + 0.3 * pulse), false, 2.0)
+					Gfx.warning_cell(self, door_rect, pulse)
 				elif hazard.is_lethal():
-					Gfx.glow_rect(self, door_rect, Color(Config.RED, 0.9 * fade), 0.3)
-					draw_rect(door_rect.grow(-8.0), Color(1.0, 0.8, 0.8, fade))
+					Gfx.striped_block(self, door_rect, fade)
 				else:
 					var closing := fposmod(hazard.age, Hazard.DOOR_CYCLE) > Hazard.DOOR_OPEN - 0.45
 					var blink := not closing or int(time * 12.0) % 2 == 0
-					draw_rect(door_rect, Color(Config.RED if closing else color, (0.8 if blink else 0.2) * fade), false, 2.0)
+					draw_rect(door_rect, Color(Gfx.DANGER_RED if closing else hazard.color(), (0.8 if blink else 0.2) * fade), false, 2.0)
 			Hazard.Kind.STORM:
 				if hazard.warn > 0.0:
-					Gfx.ring(self, center, 4.0 + hazard.warn * 26.0, Color(color, 0.8), 2.5)
-					draw_circle(center, 3.0, Color(color, 0.9))
+					Gfx.ring(self, center, 4.0 + hazard.warn * 26.0, Color(Gfx.DANGER_ORANGE, 0.9), 3.0)
+					Gfx.warning_triangle(self, center, 8.0, 0.8 + 0.2 * pulse)
 				else:
 					_draw_lightning(center)
 
@@ -339,26 +355,28 @@ func _draw_lightning(target: Vector2) -> void:
 		var t := float(i) / steps
 		var jitter := 0.0 if i == 0 or i == steps else (fposmod(sin((step_index + i) * 78.233) * 43758.5, 1.0) - 0.5) * 36.0
 		points.append(Vector2(lerpf(target.x, target.x + 6.0, t) + jitter, lerpf(-10.0, target.y, t)))
-	draw_polyline(points, Color(Config.YELLOW, 0.35), 10.0)
+	draw_polyline(points, Gfx.DANGER_OUTLINE, 14.0)
+	draw_polyline(points, Color(Gfx.DANGER_ORANGE, 0.9), 9.0)
 	draw_polyline(points, Color.WHITE, 3.0)
-	Gfx.glow_circle(self, target, 12.0, Config.YELLOW, 0.5)
+	draw_circle(target, 15.0, Gfx.DANGER_OUTLINE)
+	draw_circle(target, 12.0, Gfx.DANGER_RED)
+	draw_circle(target, 6.0, Color.WHITE)
 
 
 func _draw_walls() -> void:
 	for bar in world.walls:
-		var color := Config.ORANGE
 		var pulse := 0.5 + 0.5 * sin(time * 12.0)
 		var alpha := 1.0
 		if bar.fading > 0.0:
 			alpha = bar.fading / 0.6
+		var first := true
 		for cell in bar.cells:
-			var rect := Gfx.cell_rect(Vector2(cell), 1.5)
+			var rect := Gfx.cell_rect(Vector2(cell), 1.0)
 			if bar.warn > 0.0:
-				draw_rect(rect, Color(color, 0.08 + 0.25 * pulse))
-				draw_rect(rect, Color(color, 0.7), false, 2.0)
+				Gfx.warning_cell(self, rect, pulse, first)
 			else:
-				Gfx.glow_rect(self, rect, Color(color, 0.9 * alpha), 0.3)
-				draw_rect(rect.grow(-7.0), Color(1.0, 0.9, 0.6, alpha))
+				Gfx.striped_block(self, rect, alpha)
+			first = false
 
 
 func _draw_orb_face(center: Vector2) -> void:
@@ -427,10 +445,13 @@ func _draw_orbs() -> void:
 ## a golden coin for the boss charge. Every shape has the same dark outline as the snake.
 func _draw_cute_orb(kind: StringName, center: Vector2, color: Color, pulse: float) -> void:
 	var dark := Color(0.08, 0.05, 0.16)
+	# every pick-up has the same friendly pale halo (nothing harmful ever does)
+	Gfx.halo(self, center, 21.0 if kind != &"normal" else 17.0, pulse)
 	match kind:
 		&"big":
 			var radius := 13.5 + pulse * 1.2
 			_jelly_ball(center, radius, color)
+			Gfx.sparkle(self, center + Vector2(13.0, -13.0), 3.5 + 1.5 * pulse, Color(1, 1, 1, 0.9), time)
 			Gfx.cute_eyes(self, center + Vector2(0, -0.5), 4.2, 3.0, Vector2(0, 0.25))
 			draw_arc(center + Vector2(0, 3.8), 3.2, 0.15 * PI, 0.85 * PI, 8, dark, 1.6, true)
 			draw_circle(center + Vector2(-8.0, 3.8), 2.2, Color(1.0, 0.55, 0.75, 0.55))
@@ -438,16 +459,14 @@ func _draw_cute_orb(kind: StringName, center: Vector2, color: Color, pulse: floa
 		&"rare":
 			var size := 19.0 + pulse * 2.0
 			Gfx.rounded_star(self, center, size, size * 0.62, 5, time * 0.8, color)
+			Gfx.sparkle(self, center + Vector2(15.0, -15.0), 4.5 + 2.0 * pulse, Color(1, 1, 1, 0.95), time * 1.3)
 			draw_circle(center + Vector2(-5.0, -7.0), 4.5, Color(1, 1, 1, 0.4))
 			Gfx.cute_eyes(self, center + Vector2(0, 0.5), 4.2, 3.0, Vector2(0, 0.25))
 			draw_arc(center + Vector2(0, 4.6), 3.0, 0.15 * PI, 0.85 * PI, 8, dark, 1.6, true)
 		&"charge":
-			var radius := 12.5 + pulse * 1.5
-			draw_circle(center, radius + 4.0, Gfx.OUTLINE)
-			draw_circle(center, radius + 1.5, Color("#fff0a0"))
-			draw_circle(center, radius - 1.5, color)
-			Gfx.rounded_star(self, center, radius * 0.62, radius * 0.34, 5, -PI * 0.5, Color.WHITE, false)
-			draw_circle(center + Vector2(-radius * 0.45, -radius * 0.5), radius * 0.2, Color(1, 1, 1, 0.7))
+			# while a boss fight needs a charge and the player has none, the gold orb calls out with pulsing rings
+			var need_charge := world.boss != null and world.boss.is_active() and world.charges == 0
+			Gfx.charge_orb(self, center, 12.5 + pulse * 1.5, color, time, need_charge)
 		_:
 			var radius := 11.0 + pulse * 1.3
 			_jelly_ball(center, radius, color)

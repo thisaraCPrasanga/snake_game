@@ -14,13 +14,26 @@ var display_name := ""
 var hit_grace := 0.0
 
 
-func init_boss(cell: Vector2i, definition: Dictionary, _world: GameWorld, level: int) -> void:
+## Every balance number lives in data/bosses.json. The fallbacks below are the values the game shipped with in 1.0.0.
+func tune(key: String, fallback: Variant) -> Variant:
+	return def.get(key, fallback)
+
+
+## Entry `index` (clamped) of a per-phase list from bosses.json.
+func tune_phase(key: String, fallback: Array, index: int) -> float:
+	var list: Array = def.get(key, fallback)
+	return float(list[clampi(index, 0, list.size() - 1)])
+
+
+func init_boss(cell: Vector2i, definition: Dictionary, world: GameWorld, level: int) -> void:
 	def = definition
 	id = StringName(def["id"])
 	display_name = str(def["name"])
 	color = GameData.color_of(def, "color")
 	boss_level = level
-	max_hp = int(round(int(def["hp"]) * (1.0 + 0.45 * (level - 1))))
+	# Health: base HP, +hp_growth per extra boss in a Boss battle, scaled by the chosen game level (EASY is gentler).
+	var tier_scale := tune_phase("hp_by_tier", [1.0, 1.0, 1.0], world.difficulty.tier) if world != null else 1.0
+	max_hp = maxi(3, int(round(int(def["hp"]) * (1.0 + float(tune("hp_growth", 0.45)) * (level - 1)) * tier_scale)))
 	hp = max_hp
 	phases = def["phases"]
 	periods = def["period"]
@@ -70,7 +83,7 @@ func think(world: GameWorld) -> void:
 			options.append(reverse)
 		else:
 			return
-	var chase := 0.4 + 0.18 * phase
+	var chase := tune_phase("chase", [0.4, 0.58, 0.76], phase)
 	var dir: Vector2i
 	if world.rng.randf() < chase:
 		dir = pick_toward(world, options, world.player.head - Vector2i.ONE, 1.0)
@@ -150,6 +163,6 @@ func _draw_body(canvas: CanvasItem, tint: Color, time: float) -> void:
 		points = Gfx.smooth_path(raw, PackedColorArray(), 3)[0]
 	var rage := 0.5 + 0.5 * sin(time * (6.0 + phase * 4.0))
 	var body_color := tint.lerp(Config.RED, rage * 0.2 * phase)
-	Gfx.snake_figure(canvas, points, body_color, 46.0, Vector2(body.last_move), time, phase > 0)
+	Gfx.snake_figure(canvas, points, body_color, 46.0, Vector2(body.last_move), time, true, true)
 	for i in range(2, raw.size(), 2):
 		canvas.draw_circle(raw[i] + Vector2(-3.0, -4.0), 6.5, Color(tint.lightened(0.5), 0.8))

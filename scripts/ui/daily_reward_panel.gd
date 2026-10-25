@@ -16,10 +16,13 @@ var _button: Button
 var _later: Button
 var _card: PanelContainer
 var _paid := false
+var _busy := false
+var _tap_ready_at := 0
 
 
 static func open(parent: Control, on_claimed: Callable = Callable()) -> DailyRewardPanel:
 	var panel := DailyRewardPanel.new()
+	panel.add_to_group("daily_reward_panel")
 	panel.z_index = 300
 	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	parent.add_child(panel)
@@ -153,15 +156,30 @@ func _refresh_streak_chip() -> void:
 
 
 func _on_button() -> void:
+	# Fast repeated taps: the first one claims, later ones are ignored for a moment so the player sees the reward
+	# before "AWESOME!" can close the panel, and nothing can be paid twice.
+	if _busy or Time.get_ticks_msec() < _tap_ready_at:
+		return
 	if _paid or not _info["claimable"]:
 		_close()
 		return
+	_busy = true
 	var slot := int(_info["slot"])
-	var amount := StreakManager.claim()
-	if amount <= 0:
-		_close()
+	var result := StreakManager.claim_detailed()
+	if not bool(result["ok"]):
+		_busy = false
+		if result["reason"] == "save_failed":
+			_note.text = "Oops! Your gift could not be saved. Please try again."
+			Audio.play(&"hit", 1.0, -8.0)
+			return
+		_info = StreakManager.status()  # claimed elsewhere (or the clock moved back): show the real state
+		_apply_state()
+		_refresh_streak_chip()
 		return
+	var amount := int(result["amount"])
 	_paid = true
+	_tap_ready_at = Time.get_ticks_msec() + 700
+	_busy = false
 	_info = StreakManager.status()
 	_info["next_streak"] = int(Save.data["streak"]["count"])
 	_refresh_streak_chip()

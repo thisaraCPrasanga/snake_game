@@ -5,11 +5,13 @@ extends Control
 signal resume_pressed
 signal restart_pressed
 signal menu_pressed
+signal guide_pressed
 
 var _card: PanelContainer
 var _score_chip: Chip
 var _length_chip: Chip
 var _time_chip: Chip
+var _guide_button: Button
 
 
 func _ready() -> void:
@@ -44,6 +46,11 @@ func _ready() -> void:
 	var resume := UIKit.primary_button("Keep playing", DS.SUCCESS, &"play")
 	resume.pressed.connect(func() -> void: resume_pressed.emit())
 	box.add_child(resume)
+	# only shown while a boss is on screen: the pictures that explain how to win
+	_guide_button = UIKit.button("How to beat the big snake", DS.ACCENT, Vector2(0, DS.BUTTON_MAIN - 8), 28, &"kills")
+	_guide_button.pressed.connect(func() -> void: guide_pressed.emit())
+	_guide_button.visible = false
+	box.add_child(_guide_button)
 	var restart := UIKit.button("Start again", DS.MUTED, Vector2(0, DS.BUTTON_MAIN - 8), 30, &"xp")
 	restart.pressed.connect(func() -> void: restart_pressed.emit())
 	box.add_child(restart)
@@ -64,6 +71,7 @@ func open(world: GameWorld) -> void:
 	_score_chip.text = Config.format_number(world.score)
 	_length_chip.text = str(world.player.length)
 	_time_chip.text = Config.format_time(world.time)
+	_guide_button.visible = world.boss != null
 	visible = true
 	UIFx.pop_in(_card, 0.92, DS.TIME_NORMAL)
 

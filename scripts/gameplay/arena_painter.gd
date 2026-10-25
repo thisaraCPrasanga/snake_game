@@ -1,8 +1,10 @@
 class_name ArenaPainter
 extends Node2D
-## Paints the arena's unchanging parts: soft checkered grass, flowers and grass tufts, cobblestone blocks with blue gems
-## and the rounded wooden fence. It is drawn ONCE into a big texture (see ArenaView.bake_static), so the game only
-## has to draw one picture each frame and the edges stay smooth.
+## Paints the arena's unchanging parts: soft checkered grass, flowers and grass tufts, the rounded outer fence, and the
+## obstacle blocks: dark cobblestones inside red-and-white "caution tape" frames with stop marks. Obstacles are the
+## harmful things in the arena, so they use the danger look (see the visual language notes in gfx.gd): red, white, dark
+## outline, never the friendly blue gems or fence colours. It is drawn ONCE into a big texture (see ArenaView.bake_static),
+## so the game only has to draw one picture each frame and the edges stay smooth.
 
 var map: ArenaMap
 var floor_color := Color("#8fd46b")
@@ -20,6 +22,7 @@ func _draw() -> void:
 	_draw_decor()
 	_draw_stones()
 	_draw_fence()
+	_draw_obstacle_frames()
 
 
 func _draw_floor() -> void:
@@ -71,38 +74,66 @@ func _draw_stones() -> void:
 		solid[c] = true
 	for c in map.solid_cells:
 		var rect := Rect2(Vector2(c) * cell, Vector2(cell, cell))
-		draw_rect(rect.grow(0.6), Color("#6b5b4c"))
+		draw_rect(rect.grow(0.6), Color("#4a3a38"))
 		var tone := ((c.x * 31 + c.y * 17) % 5) * 0.025
 		var inner := rect.grow(-2.6)
-		draw_colored_polygon(IconBadge.rounded_points(inner.grow(1.0), 10.0), Color("#5a4b3e"))
-		draw_colored_polygon(IconBadge.rounded_points(inner, 9.5), Color("#a39384").lightened(tone))
-		draw_colored_polygon(IconBadge.rounded_points(Rect2(inner.position + Vector2(2.5, 2.0), inner.size * Vector2(0.62, 0.42)), 4.0), Color(1, 1, 1, 0.16))
-		draw_arc(inner.get_center() + Vector2(0, 1.0), inner.size.x * 0.42, 0.35, 2.7, 10, Color(0.25, 0.18, 0.12, 0.22), 2.0, true)
-	# blue gems where four stones meet
+		draw_colored_polygon(IconBadge.rounded_points(inner.grow(1.0), 10.0), Color("#3b2d2c"))
+		draw_colored_polygon(IconBadge.rounded_points(inner, 9.5), Color("#8a7a74").lightened(tone))
+		draw_colored_polygon(IconBadge.rounded_points(Rect2(inner.position + Vector2(2.5, 2.0), inner.size * Vector2(0.62, 0.42)), 4.0), Color(1, 1, 1, 0.14))
+		draw_arc(inner.get_center() + Vector2(0, 1.0), inner.size.x * 0.42, 0.35, 2.7, 10, Color(0.2, 0.1, 0.1, 0.3), 2.0, true)
+	# a red stop mark where four stones meet (the old blue gems looked like something to collect)
 	for c in map.solid_cells:
 		var right := Vector2i(c.x + 1, c.y)
 		var below := Vector2i(c.x, c.y + 1)
 		var diagonal := Vector2i(c.x + 1, c.y + 1)
 		if solid.has(right) and solid.has(below) and solid.has(diagonal):
 			var at := Vector2(c.x + 1, c.y + 1) * cell
-			var gem := PackedVector2Array([at + Vector2(0, -7), at + Vector2(6, 0), at + Vector2(0, 7), at + Vector2(-6, 0)])
-			draw_colored_polygon(gem, Color("#2e7fd6"))
-			draw_colored_polygon(PackedVector2Array([at + Vector2(0, -5), at + Vector2(4, 0), at + Vector2(0, 5), at + Vector2(-4, 0)]), Color("#5fd0ff"))
-			draw_circle(at + Vector2(-1.2, -1.6), 1.3, Color(1, 1, 1, 0.9))
+			draw_circle(at, 9.0, Gfx.DANGER_OUTLINE)
+			draw_circle(at, 7.0, Gfx.DANGER_RED)
+			draw_line(at + Vector2(-3.4, -3.4), at + Vector2(3.4, 3.4), Gfx.DANGER_LIGHT, 2.6, true)
+			draw_line(at + Vector2(3.4, -3.4), at + Vector2(-3.4, 3.4), Gfx.DANGER_LIGHT, 2.6, true)
 
 
 func _draw_fence() -> void:
 	var dark := fence_color.darkened(0.45)
 	var light := fence_color.lightened(0.5)
-	draw_multiline(map.border_lines, Color(0.25, 0.12, 0.03, 0.35), FENCE_WIDTH + 4.0)
-	draw_multiline(map.border_lines, dark, FENCE_WIDTH)
-	draw_multiline(map.border_lines, fence_color, FENCE_WIDTH - 4.0)
-	draw_multiline(map.border_lines, Color(light, 0.85), 3.0)
-	# round the corners: a disc where the fence turns, ends or branches (not along straight runs)
+	var lines := map.outer_border_lines
+	draw_multiline(lines, Color(0.25, 0.12, 0.03, 0.35), FENCE_WIDTH + 4.0)
+	draw_multiline(lines, dark, FENCE_WIDTH)
+	draw_multiline(lines, fence_color, FENCE_WIDTH - 4.0)
+	draw_multiline(lines, Color(light, 0.85), 3.0)
+	for point in _corner_points(lines):
+		draw_circle(point, FENCE_WIDTH * 0.5, dark)
+	for point in _corner_points(lines):
+		draw_circle(point, FENCE_WIDTH * 0.5 - 2.0, fence_color)
+		draw_circle(point + Vector2(-1.0, -1.2), 2.0, Color(light, 0.8))
+
+
+## The frame round every obstacle block: red and white "caution tape" with a dark outline. It marks exactly the cell
+## edges the snake can not cross, in the one colour family that always means "harmful".
+func _draw_obstacle_frames() -> void:
+	var lines := map.solid_border_lines
+	if lines.is_empty():
+		return
+	var width := FENCE_WIDTH - 1.0
+	draw_multiline(lines, Color(Gfx.DANGER_OUTLINE, 0.9), width + 5.0)
+	draw_multiline(lines, Gfx.DANGER_RED, width)
+	for k in range(0, lines.size() - 1, 2):
+		draw_dashed_line(lines[k], lines[k + 1], Gfx.DANGER_LIGHT, width * 0.52, 8.0, false)
+	var corners := _corner_points(lines)
+	for point in corners:
+		draw_circle(point, width * 0.5 + 2.5, Gfx.DANGER_OUTLINE)
+	for point in corners:
+		draw_circle(point, width * 0.5, Gfx.DANGER_RED)
+		draw_circle(point, width * 0.22, Gfx.DANGER_LIGHT)
+
+
+## Points where a line of edges turns, ends or branches (not along straight runs): round caps go there.
+func _corner_points(lines: PackedVector2Array) -> Array[Vector2]:
 	var joints := {}
-	for k in range(0, map.border_lines.size() - 1, 2):
-		var a := map.border_lines[k]
-		var b := map.border_lines[k + 1]
+	for k in range(0, lines.size() - 1, 2):
+		var a := lines[k]
+		var b := lines[k + 1]
 		var direction := (b - a).normalized()
 		_add_joint(joints, a, direction)
 		_add_joint(joints, b, -direction)
@@ -112,11 +143,7 @@ func _draw_fence() -> void:
 		var straight: bool = directions.size() == 2 and (directions[0] as Vector2).dot(directions[1] as Vector2) < -0.99
 		if not straight:
 			corners.append(Vector2(key))
-	for point in corners:
-		draw_circle(point, FENCE_WIDTH * 0.5, dark)
-	for point in corners:
-		draw_circle(point, FENCE_WIDTH * 0.5 - 2.0, fence_color)
-		draw_circle(point + Vector2(-1.0, -1.2), 2.0, Color(light, 0.8))
+	return corners
 
 
 func _add_joint(joints: Dictionary, point: Vector2, direction: Vector2) -> void:

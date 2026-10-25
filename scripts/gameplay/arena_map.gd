@@ -21,6 +21,9 @@ var floor_rects: Array[Rect2] = []
 var solid_cells: Array[Vector2i] = []
 var grid_lines := PackedVector2Array()
 var border_lines := PackedVector2Array()
+## The parts of border_lines that surround obstacle blocks (SOLID) and the parts that are the outer edge of the arena (VOID).
+var solid_border_lines := PackedVector2Array()
+var outer_border_lines := PackedVector2Array()
 
 
 static func load_map(map_id: String) -> ArenaMap:
@@ -89,11 +92,9 @@ func _build_render_data() -> void:
 			_edge(Vector2i(x + 1, y), Vector2(x + 1, y) * cell, Vector2(x + 1, y + 1) * cell)
 			_edge(Vector2i(x, y + 1), Vector2(x, y + 1) * cell, Vector2(x + 1, y + 1) * cell)
 			if not is_floor(Vector2i(x - 1, y)):
-				border_lines.append(Vector2(x, y) * cell)
-				border_lines.append(Vector2(x, y + 1) * cell)
+				_border(Vector2i(x - 1, y), Vector2(x, y) * cell, Vector2(x, y + 1) * cell)
 			if not is_floor(Vector2i(x, y - 1)):
-				border_lines.append(Vector2(x, y) * cell)
-				border_lines.append(Vector2(x + 1, y) * cell)
+				_border(Vector2i(x, y - 1), Vector2(x, y) * cell, Vector2(x + 1, y) * cell)
 
 
 func _edge(neighbour: Vector2i, from: Vector2, to: Vector2) -> void:
@@ -101,5 +102,13 @@ func _edge(neighbour: Vector2i, from: Vector2, to: Vector2) -> void:
 		grid_lines.append(from)
 		grid_lines.append(to)
 	else:
-		border_lines.append(from)
-		border_lines.append(to)
+		_border(neighbour, from, to)
+
+
+## One edge of the arena shape. `beyond` is the non-floor cell on the other side (an obstacle block or empty space).
+func _border(beyond: Vector2i, from: Vector2, to: Vector2) -> void:
+	border_lines.append(from)
+	border_lines.append(to)
+	var target := solid_border_lines if Config.in_bounds(beyond) and cells[Config.cell_index(beyond)] == SOLID else outer_border_lines
+	target.append(from)
+	target.append(to)

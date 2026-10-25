@@ -27,7 +27,7 @@ func think(world: GameWorld) -> void:
 
 func _draw_body(canvas: CanvasItem, tint: Color, time: float) -> void:
 	var points := Gfx.body_points(body, step_t())
-	Gfx.snake_figure(canvas, points, tint, 20.0, Vector2(body.last_move), time, true)
+	Gfx.snake_figure(canvas, points, tint, 20.0, Vector2(body.last_move), time, true, true)
 	if max_hp > 1:
 		var center := points[0]
 		for i in hp:
