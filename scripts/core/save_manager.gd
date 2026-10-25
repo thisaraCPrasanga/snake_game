@@ -46,7 +46,19 @@ static func defaults() -> Dictionary:
 	}
 
 
+func _init() -> void:
+	StartupTrace.mark("Save._init (first autoload script created)")
+	# The first game script to exist: start rendering the menu's button textures on other cores right away.
+	Skins.prewarm()
+
+
+## Tools and tests that never create Main still started the texture workers: collect them (Main does the same).
+func _exit_tree() -> void:
+	Skins.finish()
+
+
 func _ready() -> void:
+	StartupTrace.mark("Save._ready begin (first game script running)")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	# Dev tools (res://tools/...) must never touch the player's real save.
 	for arg in OS.get_cmdline_args():
@@ -56,6 +68,7 @@ func _ready() -> void:
 			TEMP_PATH = "user://test_save.tmp"
 	_copy_legacy_desktop_save()
 	load_game()
+	StartupTrace.mark("Save._ready end (save loaded)")
 
 
 func _process(delta: float) -> void:

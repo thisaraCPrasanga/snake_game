@@ -20,9 +20,24 @@ var _sfx_bus := -1
 var _thread_task := -1
 var _music_mutex := Mutex.new()
 var _music_pending: Dictionary = {}
+## Sound effects are synthesised on a worker thread (about 3 s of work on a slow phone) and handed over one by one.
+var _sfx_task := -1
+var _sfx_mutex := Mutex.new()
+var _sfx_pending: Dictionary = {}
+var _sfx_finished := false
+var _sfx_ready := false
+
+
+## Both generators start here, the moment the autoload object exists: the main thread then keeps loading scripts and
+## building the menu while the sounds are made on other cores. Until a sound is ready, play() simply stays silent.
+func _init() -> void:
+	StartupTrace.mark("Audio._init")
+	_sfx_task = WorkerThreadPool.add_task(_build_sfx_async, false, "Generate sound effects")
+	_thread_task = WorkerThreadPool.add_task(_build_music_async, false, "Generate music")
 
 
 func _ready() -> void:
+	StartupTrace.mark("Audio._ready begin")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_music_bus = _ensure_bus("Music")
 	_sfx_bus = _ensure_bus("SFX")
@@ -34,26 +49,43 @@ func _ready() -> void:
 	_music_player = AudioStreamPlayer.new()
 	_music_player.bus = "Music"
 	add_child(_music_player)
-	_build_sfx()
 	apply_settings()
-	_thread_task = WorkerThreadPool.add_task(_build_music_async, false, "Generate music")
+	StartupTrace.mark("Audio._ready end (sounds are being made on worker threads)")
 
 
 func _process(_delta: float) -> void:
-	if _music_pending.is_empty():
-		return
+	var arrived := false
 	_music_mutex.lock()
 	for key: StringName in _music_pending:
 		_music[key] = _music_pending[key]
+		arrived = true
 	_music_pending.clear()
 	_music_mutex.unlock()
-	if _wanted_music != &"" and not _music_player.playing:
+	_sfx_mutex.lock()
+	for key: StringName in _sfx_pending:
+		_sfx[key] = _sfx_pending[key]
+	_sfx_pending.clear()
+	var finished := _sfx_finished
+	_sfx_mutex.unlock()
+	if finished and not _sfx_ready:
+		_sfx_ready = true
+		StartupTrace.mark("Audio: every sound effect is ready (%d)" % _sfx.size())
+	if arrived and _wanted_music != &"" and not _music_player.playing:
 		play_music(_wanted_music)
+
+
+## True once every sound effect and music track has been made (they are built in the background after start).
+func is_ready() -> bool:
+	return _sfx_ready and _music.size() >= 7
 
 
 func _exit_tree() -> void:
 	if _thread_task != -1:
 		WorkerThreadPool.wait_for_task_completion(_thread_task)
+		_thread_task = -1
+	if _sfx_task != -1:
+		WorkerThreadPool.wait_for_task_completion(_sfx_task)
+		_sfx_task = -1
 
 
 ## The Music bus level for a music slider value (0..1). Music sits under the effects, so it is scaled down a little.
@@ -110,125 +142,137 @@ func _ensure_bus(bus_name: String) -> int:
 
 # --- Sound effects -----------------------------------------------------------
 
-func _build_sfx() -> void:
+func _build_sfx_async() -> void:
 	var W := Synth.Wave
-	var s := Synth.new(SFX_RATE, 0.2)
-	s.tone(0.0, 0.08, 660, 990, W.SQUARE, 0.28)
-	s.tone(0.05, 0.12, 990, 1320, W.SINE, 0.32)
-	_sfx[&"pickup"] = s.to_wav()
+	var s: Synth
+	s = Synth.new(SFX_RATE, 0.14)
+	s.tone(0.0, 0.09, 520, 1100, W.SINE, 0.42, 0.003, 1.2)
+	s.tone(0.02, 0.07, 1040, 1560, W.SINE, 0.16, 0.003, 1.4)
+	_publish_sfx(&"click", s.to_wav())
+
+	s = Synth.new(SFX_RATE, 0.15)
+	s.tone(0.0, 0.1, 500, 300, W.SQUARE, 0.2)
+	_publish_sfx(&"back", s.to_wav())
+
+	s = Synth.new(SFX_RATE, 0.3)
+	s.tone(0.0, 0.18, 330, 760, W.SINE, 0.45, 0.004, 1.0)
+	s.tone(0.1, 0.16, 640, 980, W.TRIANGLE, 0.3, 0.004, 1.2)
+	_publish_sfx(&"boop", s.to_wav())
+
+	s = Synth.new(SFX_RATE, 0.35)
+	for i in 4:
+		s.tone(i * 0.06, 0.1, Synth.midi_to_freq(79 + (i % 2) * 5), Synth.midi_to_freq(81 + (i % 2) * 5), W.SINE, 0.3, 0.003, 1.2)
+	_publish_sfx(&"giggle", s.to_wav())
+
+	s = Synth.new(SFX_RATE, 0.25)
+	s.tone(0.0, 0.2, 440, 440, W.SQUARE, 0.25)
+	_publish_sfx(&"count", s.to_wav())
 
 	s = Synth.new(SFX_RATE, 0.4)
-	for i in 4:
-		s.tone(i * 0.07, 0.12, Synth.midi_to_freq(72 + i * 4), Synth.midi_to_freq(72 + i * 4), W.SQUARE, 0.2)
-	_sfx[&"combo"] = s.to_wav()
+	s.tone(0.0, 0.35, 880, 880, W.SQUARE, 0.28)
+	s.tone(0.0, 0.35, 1320, 1320, W.SQUARE, 0.18)
+	_publish_sfx(&"go", s.to_wav())
 
 	s = Synth.new(SFX_RATE, 0.5)
 	for i in 5:
 		s.tone(i * 0.06, 0.18, Synth.midi_to_freq(67 + i * 3), Synth.midi_to_freq(69 + i * 3), W.TRIANGLE, 0.35)
-	_sfx[&"powerup"] = s.to_wav()
+	_publish_sfx(&"powerup", s.to_wav())
+
+	s = Synth.new(SFX_RATE, 0.2)
+	s.tone(0.0, 0.08, 660, 990, W.SQUARE, 0.28)
+	s.tone(0.05, 0.12, 990, 1320, W.SINE, 0.32)
+	_publish_sfx(&"pickup", s.to_wav())
+
+	s = Synth.new(SFX_RATE, 0.4)
+	for i in 4:
+		s.tone(i * 0.07, 0.12, Synth.midi_to_freq(72 + i * 4), Synth.midi_to_freq(72 + i * 4), W.SQUARE, 0.2)
+	_publish_sfx(&"combo", s.to_wav())
+
+	s = Synth.new(SFX_RATE, 0.3)
+	s.tone(0.0, 0.25, 300, 60, W.NOISE, 0.4, 0.001, 2.0)
+	s.tone(0.0, 0.25, 700, 350, W.SQUARE, 0.2)
+	_publish_sfx(&"hit", s.to_wav())
 
 	s = Synth.new(SFX_RATE, 0.7)
 	s.tone(0.0, 0.6, 260, 38, W.SAW, 0.45, 0.002, 1.2)
 	s.tone(0.0, 0.5, 0, 0, W.NOISE, 0.5, 0.002, 2.0)
-	_sfx[&"collision"] = s.to_wav()
+	_publish_sfx(&"collision", s.to_wav())
+
+	s = Synth.new(SFX_RATE, 0.5)
+	s.tone(0.0, 0.4, 0, 0, W.NOISE, 0.5, 0.001, 2.0)
+	s.tone(0.0, 0.3, 900, 150, W.TRIANGLE, 0.4)
+	_publish_sfx(&"shield_break", s.to_wav())
+
+	s = Synth.new(SFX_RATE, 0.35)
+	s.tone(0.0, 0.3, 200, 900, W.SAW, 0.3, 0.003, 1.0)
+	_publish_sfx(&"dash", s.to_wav())
+
+	s = Synth.new(SFX_RATE, 0.4)
+	s.tone(0.0, 0.3, 300, 1800, W.SINE, 0.4, 0.002, 0.8)
+	s.tone(0.05, 0.3, 450, 2400, W.SINE, 0.2, 0.002, 0.8)
+	_publish_sfx(&"teleport", s.to_wav())
+
+	s = Synth.new(SFX_RATE, 0.9)
+	s.tone(0.0, 0.8, 0, 0, W.NOISE, 0.55, 0.001, 1.3)
+	s.tone(0.0, 0.7, 140, 28, W.SINE, 0.7, 0.001, 1.0)
+	_publish_sfx(&"bomb", s.to_wav())
+
+	s = Synth.new(SFX_RATE, 0.5)
+	s.tone(0.0, 0.45, 2200, 1400, W.SINE, 0.25, 0.01, 1.0)
+	s.tone(0.05, 0.4, 1760, 1100, W.SINE, 0.2, 0.01, 1.0)
+	_publish_sfx(&"freeze", s.to_wav())
+
+	s = Synth.new(SFX_RATE, 0.5)
+	s.tone(0.0, 0.45, 400, 800, W.SINE, 0.3, 0.05, 0.6)
+	s.tone(0.0, 0.45, 405, 810, W.SINE, 0.3, 0.05, 0.6)
+	_publish_sfx(&"ghost", s.to_wav())
+
+	s = Synth.new(SFX_RATE, 0.4)
+	s.tone(0.0, 0.2, 0, 0, W.NOISE, 0.5, 0.001, 2.5)
+	s.tone(0.0, 0.3, 500, 90, W.SQUARE, 0.35)
+	_publish_sfx(&"enemy_die", s.to_wav())
 
 	s = Synth.new(SFX_RATE, 1.0)
 	for i in 3:
 		s.tone(i * 0.3, 0.2, 880, 880, W.SQUARE, 0.25)
 		s.tone(i * 0.3 + 0.1, 0.12, 660, 660, W.SQUARE, 0.2)
-	_sfx[&"shift_warning"] = s.to_wav()
+	_publish_sfx(&"shift_warning", s.to_wav())
 
 	s = Synth.new(SFX_RATE, 0.9)
 	s.tone(0.0, 0.7, 90, 900, W.SAW, 0.4, 0.01, 1.0)
 	s.tone(0.0, 0.3, 0, 0, W.NOISE, 0.3, 0.002, 2.0)
 	s.tone(0.4, 0.4, 300, 600, W.SQUARE, 0.2)
-	_sfx[&"shift_start"] = s.to_wav()
-
-	s = Synth.new(SFX_RATE, 0.4)
-	s.tone(0.0, 0.2, 0, 0, W.NOISE, 0.5, 0.001, 2.5)
-	s.tone(0.0, 0.3, 500, 90, W.SQUARE, 0.35)
-	_sfx[&"enemy_die"] = s.to_wav()
+	_publish_sfx(&"shift_start", s.to_wav())
 
 	s = Synth.new(SFX_RATE, 1.2)
 	s.tone(0.0, 1.1, 90, 40, W.SAW, 0.5, 0.02, 1.0)
 	s.tone(0.0, 0.9, 0, 0, W.NOISE, 0.25, 0.01, 1.5)
 	s.tone(0.1, 1.0, 130, 55, W.SQUARE, 0.25, 0.02, 1.0)
-	_sfx[&"boss"] = s.to_wav()
+	_publish_sfx(&"boss", s.to_wav())
 
 	s = Synth.new(SFX_RATE, 1.4)
 	var melody := [60, 64, 67, 72, 67, 72, 76, 84]
 	for i in melody.size():
 		s.tone(i * 0.14, 0.3, Synth.midi_to_freq(melody[i]), Synth.midi_to_freq(melody[i]), W.SQUARE, 0.22)
 		s.tone(i * 0.14, 0.3, Synth.midi_to_freq(melody[i] - 12), Synth.midi_to_freq(melody[i] - 12), W.TRIANGLE, 0.25)
-	_sfx[&"victory"] = s.to_wav()
+	_publish_sfx(&"victory", s.to_wav())
 
 	s = Synth.new(SFX_RATE, 1.3)
 	var fall := [67, 63, 58, 51]
 	for i in fall.size():
 		s.tone(i * 0.28, 0.45, Synth.midi_to_freq(fall[i]), Synth.midi_to_freq(fall[i] - 2), W.SAW, 0.3, 0.005, 1.0)
-	_sfx[&"game_over"] = s.to_wav()
+	_publish_sfx(&"game_over", s.to_wav())
 
-	s = Synth.new(SFX_RATE, 0.14)
-	s.tone(0.0, 0.09, 520, 1100, W.SINE, 0.42, 0.003, 1.2)
-	s.tone(0.02, 0.07, 1040, 1560, W.SINE, 0.16, 0.003, 1.4)
-	_sfx[&"click"] = s.to_wav()
+	_sfx_mutex.lock()
+	_sfx_finished = true
+	_sfx_mutex.unlock()
 
-	s = Synth.new(SFX_RATE, 0.3)
-	s.tone(0.0, 0.18, 330, 760, W.SINE, 0.45, 0.004, 1.0)
-	s.tone(0.1, 0.16, 640, 980, W.TRIANGLE, 0.3, 0.004, 1.2)
-	_sfx[&"boop"] = s.to_wav()
 
-	s = Synth.new(SFX_RATE, 0.35)
-	for i in 4:
-		s.tone(i * 0.06, 0.1, Synth.midi_to_freq(79 + (i % 2) * 5), Synth.midi_to_freq(81 + (i % 2) * 5), W.SINE, 0.3, 0.003, 1.2)
-	_sfx[&"giggle"] = s.to_wav()
-
-	s = Synth.new(SFX_RATE, 0.15)
-	s.tone(0.0, 0.1, 500, 300, W.SQUARE, 0.2)
-	_sfx[&"back"] = s.to_wav()
-
-	s = Synth.new(SFX_RATE, 0.5)
-	s.tone(0.0, 0.4, 0, 0, W.NOISE, 0.5, 0.001, 2.0)
-	s.tone(0.0, 0.3, 900, 150, W.TRIANGLE, 0.4)
-	_sfx[&"shield_break"] = s.to_wav()
-
-	s = Synth.new(SFX_RATE, 0.4)
-	s.tone(0.0, 0.3, 300, 1800, W.SINE, 0.4, 0.002, 0.8)
-	s.tone(0.05, 0.3, 450, 2400, W.SINE, 0.2, 0.002, 0.8)
-	_sfx[&"teleport"] = s.to_wav()
-
-	s = Synth.new(SFX_RATE, 0.9)
-	s.tone(0.0, 0.8, 0, 0, W.NOISE, 0.55, 0.001, 1.3)
-	s.tone(0.0, 0.7, 140, 28, W.SINE, 0.7, 0.001, 1.0)
-	_sfx[&"bomb"] = s.to_wav()
-
-	s = Synth.new(SFX_RATE, 0.35)
-	s.tone(0.0, 0.3, 200, 900, W.SAW, 0.3, 0.003, 1.0)
-	_sfx[&"dash"] = s.to_wav()
-
-	s = Synth.new(SFX_RATE, 0.5)
-	s.tone(0.0, 0.45, 2200, 1400, W.SINE, 0.25, 0.01, 1.0)
-	s.tone(0.05, 0.4, 1760, 1100, W.SINE, 0.2, 0.01, 1.0)
-	_sfx[&"freeze"] = s.to_wav()
-
-	s = Synth.new(SFX_RATE, 0.5)
-	s.tone(0.0, 0.45, 400, 800, W.SINE, 0.3, 0.05, 0.6)
-	s.tone(0.0, 0.45, 405, 810, W.SINE, 0.3, 0.05, 0.6)
-	_sfx[&"ghost"] = s.to_wav()
-
-	s = Synth.new(SFX_RATE, 0.25)
-	s.tone(0.0, 0.2, 440, 440, W.SQUARE, 0.25)
-	_sfx[&"count"] = s.to_wav()
-
-	s = Synth.new(SFX_RATE, 0.4)
-	s.tone(0.0, 0.35, 880, 880, W.SQUARE, 0.28)
-	s.tone(0.0, 0.35, 1320, 1320, W.SQUARE, 0.18)
-	_sfx[&"go"] = s.to_wav()
-
-	s = Synth.new(SFX_RATE, 0.3)
-	s.tone(0.0, 0.25, 300, 60, W.NOISE, 0.4, 0.001, 2.0)
-	s.tone(0.0, 0.25, 700, 350, W.SQUARE, 0.2)
-	_sfx[&"hit"] = s.to_wav()
+## Hands a finished sound to the main thread (see _process).
+func _publish_sfx(sfx_name: StringName, stream: AudioStreamWAV) -> void:
+	_sfx_mutex.lock()
+	_sfx_pending[sfx_name] = stream
+	_sfx_mutex.unlock()
 
 
 # --- Music -------------------------------------------------------------------

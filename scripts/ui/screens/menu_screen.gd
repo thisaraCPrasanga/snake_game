@@ -36,6 +36,7 @@ func _check_new_day() -> void:
 
 
 func build() -> void:
+	StartupTrace.mark("MenuScreen.build begin")
 	back_target = &""
 	var mode := GameData.by_id("modes", Save.data["selected_mode"])
 	if mode.is_empty():
@@ -45,6 +46,7 @@ func build() -> void:
 		world_def = GameData.by_id("worlds", "neon_city")
 
 	_header.add_child(_build_profile())
+	StartupTrace.mark("Menu: profile header built")
 
 	# Spare height is shared by the logo gap and the mascot stage, so tall phones get more air, short ones scroll.
 	content.get_parent().size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -62,7 +64,7 @@ func build() -> void:
 	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stage.size_flags_stretch_ratio = 1.0
 	content.add_child(stage)
-
+	StartupTrace.mark("Menu: title and mascot stage added")
 
 	# A labelled summary explains what Play starts. Change opens the choices.
 	var tier := Difficulty.tier_for_mode(mode)
@@ -97,9 +99,11 @@ func build() -> void:
 	help.pressed.connect(func() -> void: navigate.emit(&"help", {}))
 	content.add_child(help)
 	content.add_child(UIKit.label("Eat dots. Grow big. Stay safe!", 22, DS.TEXT))
+	StartupTrace.mark("Menu: play summary, Play and How-to-play buttons built")
 
 	# --- daily reward / streak card ----------------------------------------------------------------
 	content.add_child(_build_daily_banner())
+	StartupTrace.mark("Menu: daily gift card built")
 
 	# --- six tiles, three per row -----------------------------------------------------------------
 	var grid := GridContainer.new()
@@ -131,6 +135,7 @@ func build() -> void:
 		footer_row.add_child(quit)
 
 	play.grab_focus.call_deferred()
+	StartupTrace.mark("MenuScreen.build end")
 
 
 ## Tappable card: "DAILY REWARD ready" (pulses) or the current streak and what tomorrow pays.

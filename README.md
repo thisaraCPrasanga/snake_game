@@ -141,6 +141,12 @@ godot --headless --path . res://tools/audio_test.tscn       # procedural audio g
 godot --headless --path . res://tools/reset_test.tscn       # the hold-to-erase popup
 godot --headless --path . res://tools/save_test.tscn        # corrupt/partial/interrupted save files, backup recovery, bad values
 godot --headless --path . res://tools/links_test.tscn       # privacy policy link: only real https addresses, row hidden until configured
+godot --headless --path . res://tools/daily_reward_test.tscn   # daily reward: claim, double-tap, restart, midnight/month/year/leap day, missed days, clock changes, damaged saves, failed save, popup + menu card state
+godot --headless --path . res://tools/skills_test.tscn      # skill inventory: stacking (Dash x2), 7 kinds, using/consuming, full stacks (max 9), reset, and the skill bar on screen (scrolling, every tile reachable)
+godot --headless --path . res://tools/startup_test.tscn     # start-up: gameplay engine not loaded for the menu, every screen/Play opens through lazy loading, sounds + textures from worker threads, damaged texture cache
+godot --headless --path . res://tools/boss_test.tscn        # boss: tuning values, combat rules, first-fight guide (opens once, pauses, Android Back), HUD hint
+SHOT_DIR=out SHOT_SHEET=danger godot --path . res://tools/shot_legend.tscn --resolution 540x1200   # every hazard/enemy/pick-up in one frozen arena (danger | helpful | boss; SHOT_WORLD=<world>, SHOT_LABEL=<name>)
+SHOT_DIR=out SHOT_LABEL=x godot --path . res://tools/shot_snakes.tscn --resolution 540x960   # the snake screen for every snake (SHOT_LEVEL, SHOT_COINS change the locked state)
 python tools/check_privacy_site.py                          # privacy-site/: structure, links, no scripts/external files, contrast
 godot --path . res://tools/perf_bench.tscn --resolution 540x1200   # frame-time benchmark: p50/p95/p99/max, game-logic ms, draw calls per scenario
 godot --path . res://tools/leak_test.tscn                   # play/quit loop, object count must stay flat
@@ -169,7 +175,7 @@ Automated checks (run them after any UI change):
 ```
 godot --headless --path . res://tools/layout_audit.tscn          # 18 simulated devices x every screen: clipping, overlap, safe area, banner, touch size, text
 AUDIT_CASES=1,9 godot --headless --path . res://tools/layout_audit.tscn   # only some devices (numbers in the table at the top of the file)
-godot --headless --path . res://tools/input_test.tscn            # rapid taps, several fingers, slides between keys, gaps, ability + steering, turn buffer
+godot --headless --path . res://tools/input_test.tscn            # rapid taps, several fingers, slides between keys, gaps, skill-bar taps and scrolling (never steer), swipes elsewhere still steer, turn buffer
 godot --headless --path . res://tools/touch_test.tscn            # arrow key hit areas and centring
 godot --path . res://tools/contrast_check.tscn --resolution 540x1200   # text colour contrast on every screen
 tools/android_perf.sh <adb-serial>                               # frame rate on a real phone (test builds print PERF lines)
@@ -226,6 +232,29 @@ python tools/export_android.py build/android/snakeshift.aab --ads production --a
 * Raise `version/code` in the Android export preset for every upload (Play rejects a repeated number).
 * Size: the test bundle is about 61 MB, and Google's `bundletool get-size` reports about **34 MB** downloaded on an arm64 phone.
   The plugin's samples, sample music/fonts and iOS/C# files are excluded from the Android export (`exclude_filter`).
+
+### Start-up speed (read this before touching `main.gd`, the autoloads or the menu)
+
+On a slow phone (Huawei AMN-LX2, MediaTek MT6761, 1.8 GB) the game used to need about 11.8 s from launch to a usable menu; it now needs
+about 4.6 s (measurements in `docs/startup_optimization_report.md`). What made the difference, and the rules that keep it that way:
+
+* **Measure with the marks.** `StartupTrace.mark("...")` prints `STARTUP <ms> <what>` in test builds (silent in production; the
+  clock starts when the engine starts). `adb logcat -v epoch -s godot | grep STARTUP` shows every phase of a cold start.
+* **Nothing heavy on the main thread before the menu.** Sound effects and music are synthesised on worker threads started from
+  `Audio._init()` (`play()` stays silent for a sound that is not ready yet); the menu's button textures are rendered by worker
+  threads started from `Save._init()` (`Skins.prewarm()`, list in `Skins.STARTUP_KEYS`) and cached on disk
+  (`user://skin_cache_v1`). **If you change how a skin is drawn, bump `Skins.CACHE_VERSION` and its folder name.** If the menu
+  asks for a new skin, add it to `STARTUP_KEYS` (otherwise it is simply rendered on demand, about 125 ms on that phone).
+* **The gameplay engine is not loaded for the menu.** `Main` does not `preload` the game scene and does not name `Game` or the
+  other screens. The game scene loads on a `Thread` of its own once the menu is visible (`Main._warm_up_in_background`) and is
+  fetched when Play is pressed; the other screens load when first opened (about 0.8 s the first time on that phone). **Do not
+  use `ResourceLoader.load_threaded_request` for this:** it queues behind the long sound/texture jobs in the shared worker pool
+  and a screen then took 9 s to open and the game scene 7 s. A single type annotation on a menu-path script (`Difficulty.update(world: GameWorld)` was one) pulls
+  `GameWorld` and about 30 gameplay scripts into start-up: keep gameplay class names out of scripts the menu uses.
+  `tools/startup_test.tscn` fails if that happens again.
+* **Never leave background work running at quit** (`Skins.finish()`, `Audio._exit_tree`, `Main._exit_tree` wait for it), and do not
+  connect lambdas to engine singleton signals that may never fire (a one-shot `RenderingServer.frame_post_draw` lambda crashed
+  the headless tools on exit).
 
 ### Known Godot start-up bug (worked around)
 

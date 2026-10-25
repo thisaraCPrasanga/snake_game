@@ -5,7 +5,7 @@ extends Node
 
 func _ready() -> void:
 	var start := Time.get_ticks_msec()
-	while Audio._music.size() < 7 and Time.get_ticks_msec() - start < 30000:
+	while not Audio.is_ready() and Time.get_ticks_msec() - start < 60000:
 		await get_tree().process_frame
 	print("music (stored level, then level after the Music bus at the default 70% setting):")
 	for key in Audio._music:

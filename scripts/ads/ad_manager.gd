@@ -28,17 +28,26 @@ var _last_ad_seconds := -1.0e9
 var _last_use_seconds: Dictionary = {}
 
 
+func _init() -> void:
+	StartupTrace.mark("Ads._init")
+
+
 func _ready() -> void:
+	StartupTrace.mark("Ads._ready begin")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	provider = _create_provider()
+	StartupTrace.mark("Ads: provider object created")
 	if OS.has_feature("release") and AdConfig.environment() != "production":
 		push_warning("Ads: running a RELEASE build in the \"%s\" ad environment. Set \"environment\" to \"production\" in data/ads.json before publishing." % AdConfig.environment())
 	Analytics.sinks.append(_record_event)
+	StartupTrace.mark("Ads: calling provider.load_ad()")
 	provider.load_ad()
+	StartupTrace.mark("Ads: load_ad() returned")
 	if provider is AdMobAdProvider and BannerAdController.is_enabled():
 		banner = BannerAdController.new(provider as AdMobAdProvider)
 		banner.layout_changed.connect(func() -> void: banner_layout_changed.emit())
 		add_child(banner)
+	StartupTrace.mark("Ads._ready end")
 
 
 ## Whether Settings should show a "Privacy settings" button (required in the EEA/UK for personalised ads).

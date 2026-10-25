@@ -54,10 +54,12 @@ func configure(mode: Dictionary, world_idx: int, tier_index: int = 1) -> void:
 	world_index = world_idx
 
 
-func update(world: GameWorld, dt: float) -> void:
-	var from_time := world.time / 50.0
+## `world` is a GameWorld; it is typed as Object on purpose, so that showing the menu (which uses this class for the speed
+## names) does not force the whole gameplay engine to be loaded at start-up.
+func update(world: Object, dt: float) -> void:
+	var from_time: float = float(world.time) / 50.0
 	var from_length := maxf(0.0, world.player.length - 6.0) / 14.0
-	var from_score := world.score / 1200.0
+	var from_score: float = float(world.score) / 1200.0
 	var target := minf(cap, (from_time + from_length + from_score) * scale + world_index)
 	# Rise slowly, fall quickly, so spikes never feel sudden.
 	var rate := 0.06 if target > level else 0.25

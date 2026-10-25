@@ -107,6 +107,7 @@ func show_ad(_parent: Control, _placement: StringName) -> void:
 # --- Internals ---------------------------------------------------------------------------------
 
 func _initialize() -> void:
+	StartupTrace.mark("AdMob: _initialize (consent request) begin")
 	_initializing = true
 	# Ask for consent first (needed in the EEA/UK); if anything goes wrong or takes too long, start anyway:
 	# a missing consent form must never stop the game's ads from working in a test build.
@@ -121,24 +122,31 @@ func _initialize() -> void:
 		# Test builds only: pretend to be in the EEA so the consent form and privacy-options button can be tried.
 		request.consent_debug_settings = ConsentDebugSettings.new()
 		request.consent_debug_settings.debug_geography = DebugGeography.Values.EEA
+	StartupTrace.mark("AdMob: consent request object built")
 	UserMessagingPlatform.consent_information.update(request,
 		func() -> void:
+			StartupTrace.mark("AdMob: consent info updated (callback)")
 			if UserMessagingPlatform.consent_information.get_is_consent_form_available():
 				UserMessagingPlatform.load_consent_form(
 					func(form: ConsentForm) -> void: form.show(func(_error: FormError) -> void: proceed.call()),
 					func(_error: FormError) -> void: proceed.call())
 			else:
 				proceed.call(),
-		func(_error: FormError) -> void: proceed.call())
+		func(_error: FormError) -> void:
+			StartupTrace.mark("AdMob: consent info update failed (callback)")
+			proceed.call())
+	StartupTrace.mark("AdMob: consent update call returned")
 	Engine.get_main_loop().create_timer(INIT_TIMEOUT).timeout.connect(func() -> void: proceed.call())
 
 
 func _start_sdk() -> void:
+	StartupTrace.mark("AdMob: starting SDK")
 	var on_init := OnInitializationCompleteListener.new()
 	on_init.on_initialization_complete = func(_status: InitializationStatus) -> void:
 		_initialized = true
 		_initializing = false
 		print("AdMob: initialised")
+		StartupTrace.mark("AdMob: SDK initialised (callback)")
 		sdk_ready.emit()
 		_load()
 	MobileAds.initialize(on_init)
