@@ -85,7 +85,7 @@
   {
     "id": "space_station",
     "name": "SPACE STATION",
-    "playable": true,
+    "playable": false,
     "theme": "space",
     "accent": "#a58bff",
     "tagline": "Airlock doors cycle open and shut.",

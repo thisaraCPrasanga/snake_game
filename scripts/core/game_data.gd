@@ -26,6 +26,12 @@ static func ids(table_name: String) -> Array[String]:
 	return result
 
 
+## True when `world_id` exists, is not switched off ("playable": false in worlds.json) and the player has reached its level.
+static func world_is_open(world_id: Variant, player_level: int) -> bool:
+	var world_def := by_id("worlds", world_id)
+	return not world_def.is_empty() and bool(world_def.get("playable", true)) and player_level >= int(world_def.get("level", 1))
+
+
 static func color_of(entry: Dictionary, key: String, fallback: Color = Color.WHITE) -> Color:
 	if entry.has(key):
 		return Color.html(str(entry[key]))
