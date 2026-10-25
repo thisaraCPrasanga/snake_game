@@ -29,7 +29,9 @@ func build() -> void:
 	var controls := _group("HOW DO YOU STEER?", &"dpad", DS.PRIMARY)
 	controls.add_child(ControlPicker.new(_accent))
 	if OS.has_feature("pc"):
-		controls.add_child(UIKit.label("Keyboard: arrows or WASD  -  Space / E first two powers  -  Q special  -  Esc pause", DS.FONT_TINY + 2, DS.MUTED, HORIZONTAL_ALIGNMENT_LEFT))
+		var keys := UIKit.label("Keyboard: arrows or WASD  -  Space / E first two powers  -  Q special  -  Esc pause", DS.FONT_TINY + 2, DS.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+		keys.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		controls.add_child(keys)
 
 	# --- Looks ---------------------------------------------------------------------------------
 	var looks := _group("LOOKS", &"sparkle", DS.ACCENT)

@@ -328,7 +328,9 @@ func _double_strip(stats: RunStats) -> Control:
 	total.text = "+%s coins  +%s XP more" % [Config.format_number(stats.coins), Config.format_number(stats.xp)]
 	text.add_child(total)
 	if not status["ok"]:
-		text.add_child(UIKit.label(str(status["reason"]), DS.FONT_TINY + 2, DS.MUTED, HORIZONTAL_ALIGNMENT_LEFT))
+		var reason := UIKit.label(str(status["reason"]), DS.FONT_TINY + 2, DS.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+		reason.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # "No ad is ready yet. Try again in a moment." must not widen the strip
+		text.add_child(reason)
 	var button := UIKit.button("WATCH AD", DS.GOLD, Vector2(176, 80), 24)
 	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	button.disabled = not status["ok"]
