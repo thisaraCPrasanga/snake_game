@@ -4,40 +4,41 @@
 Snake Shift
 
 ## Short description (max 80 characters)
-Neon arcade snake where the whole arena SHIFTS every few seconds.
+Cute arcade snake where the whole arena SHIFTS every few seconds. Free, offline.
 
 ## Full description (max 4000 characters)
-Classic snake, remixed. Collect glowing orbs, grow longer and survive an arena that rewrites itself every 20 to 30 seconds!
+Classic snake, remixed! Eat glowing dots, grow longer and survive an arena that rewrites itself every 20 to 30 seconds.
 
 SHIFT EVERYTHING
-Every few seconds a SHIFT hits: gravity pulls the orbs, walls start to move, darkness hides the arena, time freezes, chaos speeds everything up, or an energy storm rains down. Stay calm, adapt and keep eating.
+Every few seconds a SHIFT hits: gravity pulls the dots, walls start to move, darkness hides the arena, time freezes, chaos speeds everything up, or an energy storm rains down. Stay calm, adapt and keep eating.
 
-CUTE, NEON AND EASY TO LEARN
-Swipe anywhere or use the on-screen arrows. New players start in a small, friendly square arena with an Easy difficulty, so the controls make sense in the first minute. Harder modes and worlds unlock as you level up.
+CUTE AND EASY TO LEARN
+Swipe anywhere or use the on-screen arrow keys. New players start in a small, friendly arena on Easy, so the controls make sense in the first minute. Harder modes and worlds unlock as you level up.
 
 POWER UP YOUR SNAKE
 - Chain combos for bigger scores
-- Two ability slots: Dash, Shield, Ghost, Freeze, Bomb and Teleport
+- Two ability slots: Dash, Shield, Ghost, Freeze, Bomb, Teleport and Flame
 - Master each skill through 10 levels
-- Unlock snakes, skins, themes and worlds
+- Unlock snakes, colours, trails and worlds
 
 FIGHT BACK
-Hunters, viruses, shadow snakes and a giant boss with three phases. Bite enemies, dodge lasers and survive.
+Meet hunters, viruses, shadow snakes and a giant boss with three phases. Bite enemies, dodge lasers and survive.
 
 PLAY YOUR WAY
-- Many modes and shaped maps
-- Daily login streak with growing rewards
+- Six play styles: Classic, Survival, Endless, Boss battle, Daily adventure and a Bonus world
+- Seven worlds with shaped maps
+- Daily gift with a growing streak
 - Missions and level-up celebrations
 - Choose Easy, Normal or Hard
-- Works offline
+- Works without internet
 
 FREE TO PLAY, FAIR ADS
-Snake Shift is free. Ads are never forced: a small banner sits on the main menu, and you can choose to watch an optional ad to continue a crashed run (up to 3 times per run) or earn bonus coins. There are no real-money purchases.
+Snake Shift is free. Ads are never forced: a small banner sits on the main menu, and you can choose to watch an optional ad to continue a crashed run (up to 3 times per run) or to earn bonus coins. There are no real-money purchases.
 
 Ready to SHIFT?
 
 ## Category and tags
-Category: Games > Arcade (tags: Snake, Casual, Single player, Offline)
+Category: Games > Arcade. Tags set in Play Console: Arcade, Casual, Hyper-casual.
 
 ## Contact (public)
 Email: support.tsrappsdigit@gmail.com

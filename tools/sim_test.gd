@@ -160,7 +160,9 @@ func _test_streak_and_levels() -> void:
 	_check(int(Save.data["streak"]["count"]) == 7 and int(Save.data["streak"]["best"]) == 7, "7 day streak recorded")
 	info = StreakManager.status("2030-01-12")
 	_check(info["next_streak"] == 8 and info["slot"] == 0 and info["amount"] == 20 and info["claimed_through"] == -1, "day 8 starts a new cycle but keeps counting")
-	_check(not StreakManager.claimable("2029-12-31"), "setting the clock back does not allow a claim")
+	_check(not StreakManager.claimable("2030-01-10"), "setting the clock back one day does not allow a claim")
+	# 1.0.1: a claim date far ahead of today (the clock was wrong once) is ignored instead of locking the reward out
+	_check(StreakManager.claimable("2029-12-31"), "a claim date more than 2 days ahead is not trusted (no months-long lock-out)")
 	_check(StoreManager.gift_available() == StreakManager.claimable(), "store gift follows the streak")
 
 	var unlocks := Progression.unlocks_between(1, 3)

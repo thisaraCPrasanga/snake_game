@@ -8,6 +8,8 @@ var _bot := Bot.new()
 func _ready() -> void:
 	Save.data = Save.defaults()
 	Save.profile["level"] = 12
+	if OS.get_environment("SHOT_COINS") != "":
+		Save.profile["coins"] = int(OS.get_environment("SHOT_COINS"))
 	if OS.get_environment("SHOT_CONTROL") != "":
 		Save.settings["control"] = int(OS.get_environment("SHOT_CONTROL"))
 	if OS.get_environment("SHOT_INSETS") != "":
@@ -34,6 +36,9 @@ func _run() -> void:
 		await get_tree().process_frame
 		game = _main._current as Game
 	var seconds := float(OS.get_environment("SHOT_SECONDS")) if OS.get_environment("SHOT_SECONDS") != "" else 14.0
+	if OS.get_environment("SHOT_SKILLS") != "":
+		for id in OS.get_environment("SHOT_SKILLS").split(","):
+			game.world.abilities.grant(StringName(id))
 	if OS.get_environment("SHOT_POWER") != "":
 		game.world.abilities.grant(&"shield")
 		game.world.abilities.grant(&"dash")

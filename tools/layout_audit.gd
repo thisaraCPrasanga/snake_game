@@ -84,6 +84,7 @@ func _run_case(number: int, device: Dictionary) -> void:
 	var to_units := canvas.x / window.x
 	_unit_per_dp = float(device["d"]) * to_units
 	DS.TOUCH_MIN = clampf(48.0 * _unit_per_dp, DS.TOUCH_MIN_BASE, DS.TOUCH_MIN_MAX)
+	DS.units_per_dp_now = _unit_per_dp
 	var raw: Array = device["i"]
 	SafeArea.test_insets = Vector4(float(raw[0]), float(raw[1]), float(raw[2]), float(raw[3])) * to_units
 	Ads.test_banner_space = float(device["b"]) * _unit_per_dp
@@ -99,6 +100,9 @@ func _run_case(number: int, device: Dictionary) -> void:
 	var main: Control = load("res://scenes/main/main.tscn").instantiate()
 	holder.add_child(main)
 	await _frames(20)
+	# the game measured the (small) test window when it started; use the simulated phone's numbers instead
+	DS.TOUCH_MIN = clampf(48.0 * _unit_per_dp, DS.TOUCH_MIN_BASE, DS.TOUCH_MIN_MAX)
+	DS.units_per_dp_now = _unit_per_dp
 	for screen: StringName in [&"menu", &"help", &"modes", &"snakes", &"skills", &"missions", &"collection", &"store", &"settings"]:
 		main.go(screen, {})
 		await _frames(40)
@@ -137,6 +141,8 @@ func _check_game(main: Control, holder: SubViewport, control_style: int) -> void
 	if game == null or game.world == null:
 		_fail(label, "the game scene did not start")
 		return
+	for id in [&"dash", &"dash", &"ghost", &"teleport", &"flame", &"bomb", &"freeze", &"shield"]:
+		game.world.abilities.grant(id)  # a full bar (more tiles than fit), so the audit sees the real thing
 	await _frames(40)
 	if Ads.banner_space(game) != 0.0 or Ads.test_banner_space < 0.0:
 		_fail(label, "the game screen must not reserve any banner space (got %.1f)" % Ads.banner_space(game))
@@ -197,6 +203,8 @@ func _check_gameplay_layout(game: Game, holder: SubViewport, label: String) -> v
 		for j in range(i + 1, names.size()):
 			if str(names[i]).begins_with("arrow") and str(names[j]).begins_with("arrow"):
 				continue
+			if str(names[i]).begins_with("skill") and str(names[j]).begins_with("skill"):
+				continue  # a tile lives inside the bar
 			if (zones[names[i]] as Rect2).grow(-1.0).intersects(zones[names[j]]):
 				_fail(label, "controls overlap: %s and %s" % [names[i], names[j]])
 	if touch.show_dpad:
@@ -233,8 +241,9 @@ func _control_zones(touch: TouchControls, game: Game) -> Dictionary:
 	var zones := {}
 	var powerups := bool(game.world.mode.get("powerups", false))
 	if powerups:
-		for i in 2:
-			zones["ability button %d" % (i + 1)] = Rect2(touch._slot_centers[i] - Vector2.ONE * touch._slot * 0.5, Vector2.ONE * touch._slot)
+		zones["skill bar"] = Rect2(touch.bar.position, touch.bar.size)
+		# every tile is a touch target on its own, so it must be big enough too
+		zones["skill tile"] = Rect2(touch.bar.position + Vector2(SkillBar.SIDE, SkillBar.PAD), Vector2(touch.bar.tile, touch.bar.tile))
 	if not game.world.abilities.special.is_empty():
 		zones["special button"] = Rect2(touch._special_center - Vector2.ONE * touch._special * 0.5, Vector2.ONE * touch._special)
 	if touch.show_dpad:
