@@ -28,7 +28,9 @@ def production_problems(ads: dict) -> list:
     if ads.get("banner", {}).get("enabled") and (not banner or "REPLACE" in banner or banner.startswith("ca-app-pub-3940256099942544")):
         problems.append('data/ads.json admob.production.banner is not set to your own banner ad unit id (or turn "banner.enabled" off)')
     project = open(os.path.join(ROOT, "project.godot"), encoding="utf-8").read()
-    match = re.search(r'^admob/general/android/app_id\s*=\s*"([^"]*)"', project, flags=re.M)
+    # Godot saves the setting under an [admob] section as general/android/app_id="..."
+    match = (re.search(r'^\[admob\][^\[]*?^general/android/app_id\s*=\s*"([^"]*)"', project, flags=re.M | re.S)
+             or re.search(r'^admob/general/android/app_id\s*=\s*"([^"]*)"', project, flags=re.M))
     app_id = match.group(1) if match else TEST_APP_ID
     if app_id == TEST_APP_ID or "3940256099942544" in app_id:
         problems.append('Project Settings > admob > general > android > app_id is still the Google test App ID')

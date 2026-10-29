@@ -8,6 +8,10 @@
 
 config_version=5
 
+[admob]
+
+general/android/app_id="ca-app-pub-3169329517131743~8663175723"
+
 [application]
 
 config/name="Snake Shift"
